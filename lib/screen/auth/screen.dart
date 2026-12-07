@@ -32,7 +32,7 @@ class _Phone extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const _Brand(),
+                    const Row(children: [Expanded(child: _Brand()), ThemeToggle(onDark: true)]),
                     const SizedBox(height: 30),
                     Obx(() => _Headline(signUp: c.isSignUp, size: 32)),
                     const SizedBox(height: 10),
@@ -114,16 +114,19 @@ class _Wide extends StatelessWidget {
       ),
       SizedBox(
         width: 560,
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(40),
-            child: Column(children: [
-              _FormCard(c: c),
-              const SizedBox(height: 18),
-              _BrowseLink(c: c),
-            ]),
+        child: Stack(children: [
+          Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(40),
+              child: Column(children: [
+                _FormCard(c: c),
+                const SizedBox(height: 18),
+                _BrowseLink(c: c),
+              ]),
+            ),
           ),
-        ),
+          const Positioned(top: 24, right: 24, child: ThemeToggle()),
+        ]),
       ),
     ]);
   }
@@ -248,7 +251,7 @@ class _FormCard extends StatelessWidget {
                     padding: const EdgeInsets.all(13),
                     decoration: BoxDecoration(color: DN.safSoft, borderRadius: BorderRadius.circular(14)),
                     child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      const Icon(Icons.schedule, size: 18, color: DN.safText),
+                      Icon(Icons.schedule, size: 18, color: DN.safText),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text('Darzi shops go live after a quick review by our team.',
@@ -352,7 +355,7 @@ class _RoleCard extends StatelessWidget {
             duration: const Duration(milliseconds: 180),
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: selected ? const Color(0xFFF1FAF5) : DN.surface,
+              color: selected ? DN.pick(const Color(0xFFF1FAF5), const Color(0xFF0F2A21)) : DN.surface,
               borderRadius: BorderRadius.circular(20),
               border: Border.all(color: selected ? DN.em : DN.line, width: 2),
               boxShadow: selected ? const [BoxShadow(color: Color(0x1F047857), blurRadius: 0, spreadRadius: 4)] : null,
@@ -372,7 +375,7 @@ class _RoleCard extends StatelessWidget {
                   child: Container(
                     width: 24,
                     height: 24,
-                    decoration: const BoxDecoration(color: DN.em, shape: BoxShape.circle),
+                    decoration: BoxDecoration(color: DN.em, shape: BoxShape.circle),
                     child: const Icon(Icons.check, size: 15, color: Colors.white),
                   ),
                 ),

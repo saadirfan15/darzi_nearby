@@ -36,7 +36,7 @@ class DarziCard extends StatelessWidget {
                   maxLines: 1, overflow: TextOverflow.ellipsis, style: DNText.sans(size: 15.5, weight: FontWeight.w700)),
               const SizedBox(height: 4),
               Row(children: [
-                const Icon(Icons.place_outlined, size: 15, color: DN.muted),
+                Icon(Icons.place_outlined, size: 15, color: DN.muted),
                 const SizedBox(width: 3),
                 Flexible(
                   child: Text(area, maxLines: 1, overflow: TextOverflow.ellipsis, style: DNText.small),
@@ -168,13 +168,13 @@ class _Header extends StatelessWidget {
           Text('Your location', style: DNText.sans(size: 12.5, color: DN.muted)),
           const SizedBox(height: 2),
           Obx(() => Row(mainAxisSize: MainAxisSize.min, children: [
-                const Icon(Icons.place_outlined, size: 19, color: DN.em),
+                Icon(Icons.place_outlined, size: 19, color: DN.em),
                 const SizedBox(width: 4),
                 Flexible(
                   child: Text(c.locationLabel,
                       maxLines: 1, overflow: TextOverflow.ellipsis, style: DNText.sans(size: 16, weight: FontWeight.w700)),
                 ),
-                const Icon(Icons.keyboard_arrow_down, size: 20, color: DN.ink),
+                Icon(Icons.keyboard_arrow_down, size: 20, color: DN.ink),
               ])),
         ]),
       ),
@@ -190,14 +190,14 @@ class _Header extends StatelessWidget {
           decoration: InputDecoration(
             hintText: 'Search darzi by name',
             hintStyle: DNText.sans(size: 15.5, color: DN.faint),
-            prefixIcon: const Icon(Icons.search, size: 21, color: DN.faint),
+            prefixIcon: Icon(Icons.search, size: 21, color: DN.faint),
             filled: true,
             fillColor: DN.surface,
             contentPadding: const EdgeInsets.symmetric(vertical: 16),
             enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: DN.line, width: 1.5)),
+                borderRadius: BorderRadius.circular(15), borderSide: BorderSide(color: DN.line, width: 1.5)),
             focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: DN.em, width: 2)),
+                borderRadius: BorderRadius.circular(15), borderSide: BorderSide(color: DN.em, width: 2)),
           ),
         ),
       ),
@@ -240,6 +240,8 @@ class _Header extends StatelessWidget {
         Expanded(child: location),
         const SizedBox(width: 10),
         _AccountButton(c: c),
+        const SizedBox(width: 10),
+        const ThemeToggle(),
       ]),
       const SizedBox(height: 14),
       title,
@@ -269,7 +271,7 @@ class _AccountButton extends StatelessWidget {
             height: 46,
             child: Center(
               child: email.isEmpty
-                  ? const Icon(Icons.person_outline, color: DN.safText)
+                  ? Icon(Icons.person_outline, color: DN.safText)
                   : Text(email[0].toUpperCase(),
                       style: DNText.sans(size: 17, weight: FontWeight.w800, color: DN.safText)),
             ),
@@ -305,7 +307,7 @@ class _MapCard extends StatelessWidget {
           if (center == null || c.byName.value)
             Positioned.fill(
               child: Container(
-                color: const Color(0xB3FBF8F2),
+                color: DN.pick(const Color(0xB3FBF8F2), const Color(0xB30B1310)),
                 alignment: Alignment.center,
                 padding: const EdgeInsets.all(20),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -322,9 +324,9 @@ class _MapCard extends StatelessWidget {
               bottom: 12,
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                decoration: BoxDecoration(color: const Color(0xF2FFFFFF), borderRadius: BorderRadius.circular(12)),
+                decoration: BoxDecoration(color: DN.pick(const Color(0xF2FFFFFF), const Color(0xF2131D19)), borderRadius: BorderRadius.circular(12)),
                 child: Row(children: [
-                  Container(width: 8, height: 8, decoration: const BoxDecoration(color: DN.em, shape: BoxShape.circle)),
+                  Container(width: 8, height: 8, decoration: BoxDecoration(color: DN.em, shape: BoxShape.circle)),
                   const SizedBox(width: 6),
                   Text('$count darzi within ${max == null ? '2.5' : (max / 1000).toStringAsFixed(0)} km',
                       style: DNText.sans(size: 13, weight: FontWeight.w700)),
@@ -425,9 +427,10 @@ class _Empty extends StatelessWidget {
 // ── Search area tab ──────────────────────────────────────────────────
 
 class AreaSearchView extends StatefulWidget {
-  const AreaSearchView({super.key, required this.onPick, required this.onUseLocation});
+  const AreaSearchView({super.key, required this.onPick, required this.onUseLocation, this.showToggle = false});
   final ValueChanged<PakistanAreaWithDistance> onPick;
   final VoidCallback onUseLocation;
+  final bool showToggle;
 
   @override
   State<AreaSearchView> createState() => _AreaSearchViewState();
@@ -452,7 +455,10 @@ class _AreaSearchViewState extends State<AreaSearchView> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text('Choose an area', style: DNText.serif(size: 28)),
+            Row(children: [
+              Expanded(child: Text('Choose an area', style: DNText.serif(size: 28))),
+              if (widget.showToggle) const ThemeToggle(),
+            ]),
             const SizedBox(height: 6),
             Text('See darzi around any part of Lahore.', style: DNText.body),
             const SizedBox(height: 16),
@@ -463,14 +469,14 @@ class _AreaSearchViewState extends State<AreaSearchView> {
               decoration: InputDecoration(
                 hintText: 'Search area, e.g. Johar Town',
                 hintStyle: DNText.sans(size: 15.5, color: DN.faint),
-                prefixIcon: const Icon(Icons.search, color: DN.faint),
+                prefixIcon: Icon(Icons.search, color: DN.faint),
                 filled: true,
                 fillColor: DN.surface,
                 contentPadding: const EdgeInsets.symmetric(vertical: 16),
                 enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: DN.line, width: 1.5)),
+                    borderRadius: BorderRadius.circular(15), borderSide: BorderSide(color: DN.line, width: 1.5)),
                 focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: DN.em, width: 2)),
+                    borderRadius: BorderRadius.circular(15), borderSide: BorderSide(color: DN.em, width: 2)),
               ),
             ),
             const SizedBox(height: 12),
@@ -478,7 +484,7 @@ class _AreaSearchViewState extends State<AreaSearchView> {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               onTap: widget.onUseLocation,
               child: Row(children: [
-                const IconBox(Icons.my_location, color: DN.blue, background: DN.blueSoft, size: 42),
+                IconBox(Icons.my_location, color: DN.blue, background: DN.blueSoft, size: 42),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -486,7 +492,7 @@ class _AreaSearchViewState extends State<AreaSearchView> {
                     Text('Find darzi closest to you', style: DNText.small),
                   ]),
                 ),
-                const Icon(Icons.chevron_right, color: DN.faint),
+                Icon(Icons.chevron_right, color: DN.faint),
               ]),
             ),
             const SizedBox(height: 8),
@@ -499,7 +505,7 @@ class _AreaSearchViewState extends State<AreaSearchView> {
                       final a = s.pakistanAreas[i];
                       return ListTile(
                         contentPadding: const EdgeInsets.symmetric(horizontal: 6),
-                        leading: const Icon(Icons.place_outlined, color: DN.em),
+                        leading: Icon(Icons.place_outlined, color: DN.em),
                         title: Text(a.pakistanArea.name, style: DNText.sans(size: 15, weight: FontWeight.w600)),
                         trailing: a.isValidDistance ? Text(a.toKm, style: DNText.small) : null,
                         onTap: () => widget.onPick(a),
@@ -530,6 +536,7 @@ class MapTab extends StatelessWidget {
           Row(children: [
             Expanded(child: Text('Darzi map', style: DNText.serif(size: 28))),
             Obx(() => Text(c.locationLabel, style: DNText.small)),
+            if (!DN.wide(context)) ...[const SizedBox(width: 12), const ThemeToggle()],
           ]),
           const SizedBox(height: 4),
           Text('Tap a picture to open the shop. Rings show 1 km and 2 km.', style: DNText.body),
@@ -556,12 +563,15 @@ class AccountTab extends StatelessWidget {
         child: DNPage(
           maxWidth: 640,
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text('Account', style: DNText.serif(size: 28)),
+            Row(children: [
+              Expanded(child: Text('Account', style: DNText.serif(size: 28))),
+              if (!DN.wide(context)) const ThemeToggle(),
+            ]),
             const SizedBox(height: 16),
             if (user == null) ...[
               DNCard(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  const IconBox(Icons.person_outline, color: DN.em, background: DN.emSoft, size: 52),
+                  IconBox(Icons.person_outline, color: DN.em, background: DN.emSoft, size: 52),
                   const SizedBox(height: 14),
                   Text('Sign in to Darzi Nearby', style: DNText.title),
                   const SizedBox(height: 4),
@@ -598,16 +608,16 @@ class AccountTab extends StatelessWidget {
               color: DN.safSoft,
               onTap: () => user == null ? MyApp.routes.darziJoin.toNamed() : Session.goHome(),
               child: Row(children: [
-                const IconBox(Icons.content_cut, color: DN.saf, background: Colors.white, size: 46),
+                IconBox(Icons.content_cut, color: DN.saf, background: DN.surface, size: 46),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('Are you a darzi?', style: DNText.sans(size: 15.5, weight: FontWeight.w700, color: const Color(0xFF78350F))),
+                    Text('Are you a darzi?', style: DNText.sans(size: 15.5, weight: FontWeight.w700, color: DN.pick(const Color(0xFF78350F), const Color(0xFFFCD34D)))),
                     Text('List your shop and get customers nearby.',
                         style: DNText.sans(size: 13, color: DN.safText)),
                   ]),
                 ),
-                const Icon(Icons.chevron_right, color: DN.safText),
+                Icon(Icons.chevron_right, color: DN.safText),
               ]),
             ),
             const SizedBox(height: 22),

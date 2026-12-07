@@ -46,7 +46,7 @@ Widget _searchField(AdminHomeController c, {String hint = 'Search name, email or
     decoration: InputDecoration(
       hintText: hint,
       hintStyle: DNText.sans(size: 15, color: DN.faint),
-      prefixIcon: const Icon(Icons.search, size: 21, color: DN.faint),
+      prefixIcon: Icon(Icons.search, size: 21, color: DN.faint),
       filled: true,
       fillColor: DN.surface,
       contentPadding: const EdgeInsets.symmetric(vertical: 15),
@@ -72,7 +72,7 @@ class _Loading extends StatelessWidget {
           constraints: const BoxConstraints(maxWidth: 420),
           child: DNCard(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              const IconBox(Icons.cloud_off_outlined, color: DN.rose, background: DN.roseSoft, size: 52),
+              IconBox(Icons.cloud_off_outlined, color: DN.rose, background: DN.roseSoft, size: 52),
               const SizedBox(height: 14),
               Text('Could not load shops', style: DNText.title),
               const SizedBox(height: 6),
@@ -274,13 +274,15 @@ class _PhoneHeader extends StatelessWidget {
             height: 46,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              gradient: const LinearGradient(colors: [DN.safBright, Color(0xFFFBBF24)]),
+              gradient: LinearGradient(colors: [DN.safBright, Color(0xFFFBBF24)]),
               borderRadius: BorderRadius.circular(15),
             ),
             child: Text(c.adminName[0], style: DNText.sans(size: 17, weight: FontWeight.w800, color: const Color(0xFF3B2100))),
           ),
         ),
       ),
+      const SizedBox(width: 10),
+      const ThemeToggle(size: 46),
     ]);
   }
 }
@@ -406,7 +408,7 @@ class _PhoneCard extends StatelessWidget {
                 Text(r.info.fullname.value, maxLines: 1, overflow: TextOverflow.ellipsis, style: DNText.sans(size: 15.5, weight: FontWeight.w700)),
                 const SizedBox(height: 2),
                 Row(children: [
-                  const Icon(Icons.mail_outline, size: 14, color: DN.muted),
+                  Icon(Icons.mail_outline, size: 14, color: DN.muted),
                   const SizedBox(width: 5),
                   Expanded(child: Text(r.email, maxLines: 1, overflow: TextOverflow.ellipsis, style: DNText.sans(size: 12.5, color: DN.muted))),
                 ]),
@@ -429,12 +431,12 @@ class _PhoneCard extends StatelessWidget {
           const SizedBox(height: 12),
           Wrap(spacing: 14, runSpacing: 6, children: [
             Row(mainAxisSize: MainAxisSize.min, children: [
-              const Icon(Icons.place_outlined, size: 15, color: DN.muted),
+              Icon(Icons.place_outlined, size: 15, color: DN.muted),
               const SizedBox(width: 4),
               Text(c.areaOf(r), style: DNText.small),
             ]),
             Row(mainAxisSize: MainAxisSize.min, children: [
-              const Icon(Icons.call_outlined, size: 15, color: DN.muted),
+              Icon(Icons.call_outlined, size: 15, color: DN.muted),
               const SizedBox(width: 4),
               Text(r.info.phoneNo.value, style: DNText.small),
             ]),
@@ -514,7 +516,7 @@ class _PhoneAccount extends StatelessWidget {
               height: 52,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                gradient: const LinearGradient(colors: [DN.safBright, Color(0xFFFBBF24)]),
+                gradient: LinearGradient(colors: [DN.safBright, Color(0xFFFBBF24)]),
                 borderRadius: BorderRadius.circular(16),
               ),
               child: Text(c.adminName[0], style: DNText.sans(size: 20, weight: FontWeight.w800, color: const Color(0xFF3B2100))),
@@ -532,10 +534,10 @@ class _PhoneAccount extends StatelessWidget {
         DNCard(
           onTap: () => MyApp.routes.home.toNamed(),
           child: Row(children: [
-            const IconBox(Icons.open_in_new, color: DN.blue, background: DN.blueSoft, size: 44),
+            IconBox(Icons.open_in_new, color: DN.blue, background: DN.blueSoft, size: 44),
             const SizedBox(width: 12),
             Expanded(child: Text('Open customer app', style: DNText.sans(size: 15, weight: FontWeight.w700))),
-            const Icon(Icons.chevron_right, color: DN.faint),
+            Icon(Icons.chevron_right, color: DN.faint),
           ]),
         ),
         const SizedBox(height: 16),
@@ -619,10 +621,10 @@ class _Sidebar extends StatelessWidget {
               height: 46,
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Row(children: [
-                Icon(icon, size: 20, color: on ? DN.emDeep : DN.muted),
+                Icon(icon, size: 20, color: on ? DN.accent : DN.muted),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Text(label, style: DNText.sans(size: 14.5, weight: on ? FontWeight.w700 : FontWeight.w600, color: on ? DN.emDeep : DN.muted)),
+                  child: Text(label, style: DNText.sans(size: 14.5, weight: on ? FontWeight.w700 : FontWeight.w600, color: on ? DN.accent : DN.muted)),
                 ),
                 if (badge != null)
                   Container(
@@ -676,7 +678,7 @@ class _Sidebar extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: Row(children: [
-                  const Icon(Icons.open_in_new, size: 20, color: DN.muted),
+                  Icon(Icons.open_in_new, size: 20, color: DN.muted),
                   const SizedBox(width: 12),
                   Text('Open customer app', style: DNText.sans(size: 14.5, weight: FontWeight.w600, color: DN.muted)),
                 ]),
@@ -695,7 +697,7 @@ class _Sidebar extends StatelessWidget {
                 height: 40,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(colors: [DN.safBright, Color(0xFFFBBF24)]),
+                  gradient: LinearGradient(colors: [DN.safBright, Color(0xFFFBBF24)]),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(c.adminName[0], style: DNText.sans(size: 16, weight: FontWeight.w800, color: const Color(0xFF3B2100))),
@@ -743,6 +745,8 @@ class _DesktopHeader extends StatelessWidget {
         SizedBox(width: 320, child: _searchField(c, hint: 'Search darzi   ( / )')),
         const SizedBox(width: 10),
         DNIconButton(icon: Icons.refresh, tooltip: 'Refresh', size: 50, onPressed: c.load),
+        const SizedBox(width: 10),
+        const ThemeToggle(size: 50),
       ]),
     );
   }
@@ -851,7 +855,7 @@ class _TablePanel extends StatelessWidget {
           if (items.isNotEmpty)
             Container(
               padding: const EdgeInsets.fromLTRB(22, 12, 22, 12),
-              decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: DN.line))),
+              decoration: BoxDecoration(border: Border(bottom: BorderSide(color: DN.line))),
               child: Row(children: [
                 Expanded(flex: 5, child: Text('DARZI', style: DNText.overline.copyWith(color: DN.faint))),
                 Expanded(flex: 3, child: Text('AREA', style: DNText.overline.copyWith(color: DN.faint))),
@@ -876,7 +880,7 @@ class _Row extends StatelessWidget {
     final acts = _actions(c, r, height: 40);
     return Container(
       padding: const EdgeInsets.fromLTRB(22, 12, 22, 12),
-      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: DN.line))),
+      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: DN.line))),
       child: Row(children: [
         Expanded(
           flex: 5,
@@ -895,7 +899,7 @@ class _Row extends StatelessWidget {
         Expanded(
           flex: 3,
           child: Row(children: [
-            const Icon(Icons.place_outlined, size: 16, color: DN.em),
+            Icon(Icons.place_outlined, size: 16, color: DN.em),
             const SizedBox(width: 5),
             Flexible(child: Text(c.areaOf(r), maxLines: 1, overflow: TextOverflow.ellipsis, style: DNText.sans(size: 14, weight: FontWeight.w600))),
           ]),

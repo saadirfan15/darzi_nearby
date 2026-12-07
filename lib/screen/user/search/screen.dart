@@ -15,6 +15,7 @@ class SearchScreen extends StatelessWidget {
           child: Center(child: DNIconButton(icon: Icons.chevron_left, tooltip: 'Back', onPressed: Get.back)),
         ),
         leadingWidth: 68,
+        actions: const [ThemeToggle(), SizedBox(width: 16)],
       ),
       body: AreaSearchView(
         onPick: (a) {

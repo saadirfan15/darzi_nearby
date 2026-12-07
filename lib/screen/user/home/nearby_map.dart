@@ -104,8 +104,8 @@ class _MapPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size s) {
-    canvas.drawRect(Offset.zero & s, Paint()..color = const Color(0xFFECF2E8));
-    final park = Paint()..color = const Color(0xFFD5E8D0);
+    canvas.drawRect(Offset.zero & s, Paint()..color = DN.pick(const Color(0xFFECF2E8), const Color(0xFF13201A)));
+    final park = Paint()..color = DN.pick(const Color(0xFFD5E8D0), const Color(0xFF183024));
     canvas.drawRRect(
         RRect.fromRectAndRadius(Rect.fromLTWH(s.width * 0.05, s.height * 0.38, s.width * 0.2, s.height * 0.2),
             const Radius.circular(10)),
@@ -115,7 +115,7 @@ class _MapPainter extends CustomPainter {
             const Radius.circular(10)),
         park);
     final road = Paint()
-      ..color = Colors.white
+      ..color = DN.pick(Colors.white, const Color(0xFF24332C))
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round;
     canvas.drawPath(
@@ -135,13 +135,13 @@ class _MapPainter extends CustomPainter {
           ..moveTo(0, s.height * 0.9)
           ..quadraticBezierTo(s.width * 0.4, s.height * 0.8, s.width, s.height * 0.92),
         Paint()
-          ..color = const Color(0xFFCFE3F2)
+          ..color = DN.pick(const Color(0xFFCFE3F2), const Color(0xFF15283A))
           ..style = PaintingStyle.stroke
           ..strokeWidth = 12);
 
     final mid = Offset(s.width / 2, s.height / 2);
     final ring = Paint()
-      ..color = const Color(0x55047857)
+      ..color = DN.pick(const Color(0x55047857), const Color(0x6634D399))
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5;
     for (final r in rings) {
@@ -154,7 +154,7 @@ class _MapPainter extends CustomPainter {
       final tp = TextPainter(
         text: TextSpan(
           text: '${(r / 1000).toStringAsFixed(0)} km',
-          style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFF065F46)),
+          style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: DN.emText),
         ),
         textDirection: TextDirection.ltr,
       )..layout();

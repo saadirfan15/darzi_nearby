@@ -94,6 +94,7 @@ class _HomeTab extends StatelessWidget {
                   ]),
                 ),
                 DarziAvatar(c.avatar.value, size: 50),
+                if (!wide) ...[const SizedBox(width: 10), const ThemeToggle()],
               ]),
               const SizedBox(height: 18),
               _StatusCard(record: r, onSetup: () => c.tab.value = 1),
@@ -127,15 +128,15 @@ class _StatusCard extends StatelessWidget {
     // Steps: account, shop details, review, live.
     final step = r == null ? 1 : (r.isApproved ? 4 : 2);
     final (bg, border, fg, sub, icon, title, text) = r == null
-        ? (const [Color(0xFFEFF8F3), Color(0xFFDDF1E6)], const Color(0xFFB9E2CC), DN.emDeep, DN.emText, Icons.storefront_outlined,
+        ? (DN.dark ? const [Color(0xFF0F2A21), Color(0xFF0B231B)] : const [Color(0xFFEFF8F3), Color(0xFFDDF1E6)], DN.pick(const Color(0xFFB9E2CC), const Color(0xFF1E4D3D)), DN.accent, DN.emText, Icons.storefront_outlined,
             'Set up your shop', 'Add your details so customers can find you.')
         : r.isApproved
-            ? (const [Color(0xFFEFF8F3), Color(0xFFDDF1E6)], const Color(0xFFB9E2CC), DN.emDeep, DN.emText,
+            ? (DN.dark ? const [Color(0xFF0F2A21), Color(0xFF0B231B)] : const [Color(0xFFEFF8F3), Color(0xFFDDF1E6)], DN.pick(const Color(0xFFB9E2CC), const Color(0xFF1E4D3D)), DN.accent, DN.emText,
                 Icons.check_circle_outline, 'Your shop is live', 'Customers nearby can find you and message you.')
             : r.isRejected
-                ? (const [Color(0xFFFFF1F3), Color(0xFFFFE4E8)], const Color(0xFFFBC5CF), const Color(0xFF9F1239), DN.rose, Icons.block,
+                ? (DN.dark ? const [Color(0xFF2A1219), Color(0xFF221015)] : const [Color(0xFFFFF1F3), Color(0xFFFFE4E8)], DN.pick(const Color(0xFFFBC5CF), const Color(0xFF5A2330)), DN.pick(const Color(0xFF9F1239), const Color(0xFFFDA4AF)), DN.rose, Icons.block,
                     'Your shop is hidden', 'Please check your details. Contact support if this is a mistake.')
-                : (const [Color(0xFFFFF6E3), Color(0xFFFDEBC6)], const Color(0xFFF6D9A0), const Color(0xFF78350F), DN.safText,
+                : (DN.dark ? const [Color(0xFF2A200D), Color(0xFF221A0A)] : const [Color(0xFFFFF6E3), Color(0xFFFDEBC6)], DN.pick(const Color(0xFFF6D9A0), const Color(0xFF5A4316)), DN.pick(const Color(0xFF78350F), const Color(0xFFFCD34D)), DN.safText,
                     Icons.schedule, 'Waiting for approval', 'Usually reviewed within a day. You can keep editing.');
     return Container(
       padding: const EdgeInsets.all(18),
@@ -149,7 +150,7 @@ class _StatusCard extends StatelessWidget {
           Container(
             width: 46,
             height: 46,
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
+            decoration: BoxDecoration(color: DN.surface, borderRadius: BorderRadius.circular(14)),
             child: Icon(icon, color: sub),
           ),
           const SizedBox(width: 12),
@@ -198,7 +199,7 @@ class _Step extends StatelessWidget {
           width: 30,
           height: 30,
           decoration: BoxDecoration(
-            color: state == 2 ? DN.em : Colors.white.withValues(alpha: state == 1 ? 1 : 0.6),
+            color: state == 2 ? DN.em : DN.surface.withValues(alpha: state == 1 ? 1 : 0.6),
             shape: BoxShape.circle,
             boxShadow: state == 1 ? const [BoxShadow(color: Color(0x33D97706), spreadRadius: 4)] : null,
           ),
@@ -209,7 +210,7 @@ class _Step extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.visible,
             softWrap: false,
-            style: DNText.sans(size: 11, weight: FontWeight.w700, color: const Color(0xFF6B4A1E))),
+            style: DNText.sans(size: 11, weight: FontWeight.w700, color: DN.pick(const Color(0xFF6B4A1E), const Color(0xFFE9D3A8)))),
       ]),
     );
   }
@@ -258,7 +259,7 @@ class _Strength extends StatelessWidget {
                   strokeWidth: 8,
                   strokeCap: StrokeCap.round,
                   color: DN.em,
-                  backgroundColor: const Color(0xFFEEF5F1),
+                  backgroundColor: DN.pick(const Color(0xFFEEF5F1), const Color(0xFF1A2A24)),
                 ),
               ),
               Text('${(pct * 100).round()}%', style: DNText.sans(size: 17, weight: FontWeight.w800)),
@@ -334,6 +335,7 @@ class _ShopForm extends StatelessWidget {
                   Row(children: [
                     Expanded(child: Obx(() => Text(c.record.value == null ? 'Set up your shop' : 'Edit shop', style: DNText.serif(size: 28)))),
                     Obx(() => c.record.value == null ? const SizedBox() : StatusPill(c.record.value!.status)),
+                    if (!wide) ...[const SizedBox(width: 10), const ThemeToggle()],
                   ]),
                   const SizedBox(height: 4),
                   Text('This is what customers see on your profile.', style: DNText.body),
@@ -398,7 +400,7 @@ class _ShopForm extends StatelessWidget {
                             child: DNCard(
                               padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
                               child: Row(children: [
-                                const IconBox(Icons.content_cut, color: DN.em, background: DN.emSoft, size: 40),
+                                IconBox(Icons.content_cut, color: DN.em, background: DN.emSoft, size: 40),
                                 const SizedBox(width: 12),
                                 Expanded(
                                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -411,7 +413,7 @@ class _ShopForm extends StatelessWidget {
                                 IconButton(
                                   tooltip: 'Remove ${c.services[i].name}',
                                   onPressed: () => c.removeService(i),
-                                  icon: const Icon(Icons.delete_outline, color: DN.faint),
+                                  icon: Icon(Icons.delete_outline, color: DN.faint),
                                 ),
                               ]),
                             ),
@@ -430,7 +432,7 @@ class _ShopForm extends StatelessWidget {
         if (!wide)
           Container(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-            decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: DN.line))),
+            decoration: BoxDecoration(color: DN.surface, border: Border(top: BorderSide(color: DN.line))),
             child: _SaveButton(c: c),
           ),
       ]),
@@ -530,7 +532,7 @@ class _LocationCard extends StatelessWidget {
                   style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 6), minimumSize: const Size(0, 36)),
                   icon: c.locating.value
                       ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Icon(Icons.my_location, size: 17, color: DN.em),
+                      : Icon(Icons.my_location, size: 17, color: DN.em),
                   label: Text('Use my current location', style: DNText.sans(size: 13, weight: FontWeight.w700, color: DN.em)),
                 ),
                 TextButton(
@@ -606,7 +608,7 @@ class _AddService extends StatelessWidget {
           child: SizedBox(
             height: 52,
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              const Icon(Icons.add, color: DN.em, size: 20),
+              Icon(Icons.add, color: DN.em, size: 20),
               const SizedBox(width: 8),
               Text('Add a service', style: DNText.sans(size: 14.5, weight: FontWeight.w700, color: DN.em)),
             ]),
@@ -621,7 +623,7 @@ class _DashedBorder extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = const Color(0xFFA7D8C2)
+      ..color = DN.pick(const Color(0xFFA7D8C2), const Color(0xFF2F6B55))
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2;
     final path = Path()..addRRect(RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(15)));
@@ -651,7 +653,10 @@ class _AccountTab extends StatelessWidget {
         child: DNPage(
           maxWidth: 640,
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text('Account', style: DNText.serif(size: 28)),
+            Row(children: [
+              Expanded(child: Text('Account', style: DNText.serif(size: 28))),
+              if (!DN.wide(context)) const ThemeToggle(),
+            ]),
             const SizedBox(height: 16),
             DNCard(
               child: Row(children: [
@@ -669,10 +674,10 @@ class _AccountTab extends StatelessWidget {
             DNCard(
               onTap: c.preview,
               child: Row(children: [
-                const IconBox(Icons.visibility_outlined, color: DN.ink, background: DN.sand, size: 44),
+                IconBox(Icons.visibility_outlined, color: DN.ink, background: DN.sand, size: 44),
                 const SizedBox(width: 12),
                 Expanded(child: Text('See my shop as a customer', style: DNText.sans(size: 15, weight: FontWeight.w700))),
-                const Icon(Icons.chevron_right, color: DN.faint),
+                Icon(Icons.chevron_right, color: DN.faint),
               ]),
             ),
             const SizedBox(height: 16),

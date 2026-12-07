@@ -54,7 +54,7 @@ class DarziProfileScreen extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(color: DN.emSoft, borderRadius: BorderRadius.circular(8)),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  const Icon(Icons.verified_user_outlined, size: 15, color: DN.emText),
+                  Icon(Icons.verified_user_outlined, size: 15, color: DN.emText),
                   const SizedBox(width: 5),
                   Text('Approved shop', style: DNText.sans(size: 12.5, weight: FontWeight.w700, color: DN.emText)),
                 ]),
@@ -65,7 +65,7 @@ class DarziProfileScreen extends StatelessWidget {
         ]),
         const SizedBox(height: 14),
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Padding(padding: EdgeInsets.only(top: 2), child: Icon(Icons.place_outlined, size: 17, color: DN.em)),
+          Padding(padding: EdgeInsets.only(top: 2), child: Icon(Icons.place_outlined, size: 17, color: DN.em)),
           const SizedBox(width: 6),
           Expanded(child: Text(data.address.value, style: DNText.sans(size: 14, color: DN.muted, height: 1.4))),
         ]),
@@ -89,7 +89,7 @@ class DarziProfileScreen extends StatelessWidget {
           child: DNCard(
             padding: const EdgeInsets.all(14),
             child: Row(children: [
-              const IconBox(Icons.content_cut, color: DN.em, background: DN.emSoft, size: 44),
+              IconBox(Icons.content_cut, color: DN.em, background: DN.emSoft, size: 44),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -124,6 +124,8 @@ class DarziProfileScreen extends StatelessWidget {
         }),
         const Spacer(),
         DNIconButton(icon: Icons.near_me_outlined, tooltip: 'Directions', onDark: true, onPressed: _directions),
+        const SizedBox(width: 10),
+        const ThemeToggle(onDark: true),
       ]),
     );
 
@@ -131,7 +133,7 @@ class DarziProfileScreen extends StatelessWidget {
       bottomNavigationBar: wide
           ? null
           : Container(
-              decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: DN.line))),
+              decoration: BoxDecoration(color: DN.surface, border: Border(top: BorderSide(color: DN.line))),
               child: SafeArea(top: false, child: Padding(padding: const EdgeInsets.fromLTRB(20, 14, 20, 14), child: actions)),
             ),
       body: SingleChildScrollView(

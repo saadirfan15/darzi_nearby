@@ -9,6 +9,7 @@ void main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+  await ThemeCtl.load();
   runApp(const _MyApp());
 }
 
@@ -31,7 +32,7 @@ class _MyApp extends StatelessWidget {
           behavior: const ScrollBehavior().copyWith(
             physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
           ),
-          child: child!,
+          child: ThemeReveal(child: child!),
         );
       },
     );

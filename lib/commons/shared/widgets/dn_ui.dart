@@ -1,45 +1,62 @@
 import 'package:darzi_nearby/commons/commons.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Design tokens: ivory background, deep emerald, saffron accent.
+/// Design tokens: ivory + deep emerald by day, forest-night by dark.
+/// Colours are getters so the whole app can flip theme at runtime.
 class DN {
-  static const bg = Color(0xFFFBF8F2);
-  static const sand = Color(0xFFF3EEE4);
-  static const sandSoft = Color(0xFFF7F3EB);
-  static const surface = Colors.white;
-  static const ink = Color(0xFF0F2A22);
-  static const muted = Color(0xFF55665F);
-  static const faint = Color(0xFF7E8C85);
-  static const line = Color(0xFFECE5D8);
-  static const em = Color(0xFF047857);
-  static const emDeep = Color(0xFF064E3B);
-  static const emSoft = Color(0xFFE3F4EC);
-  static const emText = Color(0xFF065F46);
-  static const saf = Color(0xFFD97706);
-  static const safBright = Color(0xFFF59E0B);
-  static const safSoft = Color(0xFFFEF3DC);
-  static const safText = Color(0xFF92400E);
-  static const rose = Color(0xFFE11D48);
-  static const roseSoft = Color(0xFFFFE8EC);
-  static const wa = Color(0xFF16A34A);
-  static const blue = Color(0xFF2563EB);
-  static const blueSoft = Color(0xFFEAF1FE);
+  /// True while the dark theme is showing. Change it through [ThemeCtl].
+  static bool dark = false;
 
-  static const heroGradient = RadialGradient(
-    center: Alignment(0.7, -1),
-    radius: 1.4,
-    colors: [Color(0xFF0B7A5C), emDeep, Color(0xFF04382B)],
-    stops: [0, 0.55, 1],
-  );
+  /// Light value or dark value, for the few one-off tints in screens.
+  static Color pick(Color light, Color darkColor) => dark ? darkColor : light;
 
-  static List<BoxShadow> get shadow => const [
-        BoxShadow(color: Color(0x0A0F2A22), blurRadius: 2, offset: Offset(0, 1)),
-        BoxShadow(color: Color(0x140F2A22), blurRadius: 24, offset: Offset(0, 10), spreadRadius: -12),
-      ];
+  static Color get bg => pick(const Color(0xFFFBF8F2), const Color(0xFF0B1310));
+  static Color get sand => pick(const Color(0xFFF3EEE4), const Color(0xFF1A2520));
+  static Color get sandSoft => pick(const Color(0xFFF7F3EB), const Color(0xFF16201C));
+  static Color get surface => pick(Colors.white, const Color(0xFF131D19));
+  static Color get ink => pick(const Color(0xFF0F2A22), const Color(0xFFEAF2ED));
+  static Color get muted => pick(const Color(0xFF55665F), const Color(0xFFA2B3AA));
+  static Color get faint => pick(const Color(0xFF7E8C85), const Color(0xFF7A8B83));
+  static Color get line => pick(const Color(0xFFECE5D8), const Color(0xFF24322C));
+  static Color get em => pick(const Color(0xFF047857), const Color(0xFF34D399));
+  /// Filled emerald (buttons, selected chips). White text sits on it.
+  static Color get emDeep => pick(const Color(0xFF064E3B), const Color(0xFF0A7A5A));
+  /// Emerald for selected text and icons on a plain surface.
+  static Color get accent => pick(const Color(0xFF064E3B), const Color(0xFF6EE7B7));
+  static Color get emSoft => pick(const Color(0xFFE3F4EC), const Color(0xFF103227));
+  static Color get emText => pick(const Color(0xFF065F46), const Color(0xFF6EE7B7));
+  static Color get saf => pick(const Color(0xFFD97706), const Color(0xFFF59E0B));
+  static Color get safBright => pick(const Color(0xFFF59E0B), const Color(0xFFFBBF24));
+  static Color get safSoft => pick(const Color(0xFFFEF3DC), const Color(0xFF33250E));
+  static Color get safText => pick(const Color(0xFF92400E), const Color(0xFFFCD34D));
+  static Color get rose => pick(const Color(0xFFE11D48), const Color(0xFFFB7185));
+  static Color get roseSoft => pick(const Color(0xFFFFE8EC), const Color(0xFF3A1621));
+  static Color get wa => pick(const Color(0xFF16A34A), const Color(0xFF16A34A));
+  static Color get blue => pick(const Color(0xFF2563EB), const Color(0xFF60A5FA));
+  static Color get blueSoft => pick(const Color(0xFFEAF1FE), const Color(0xFF15243D));
 
-  static BoxDecoration card({double radius = 20, Color color = surface}) =>
+  static RadialGradient get heroGradient => RadialGradient(
+        center: const Alignment(0.7, -1),
+        radius: 1.4,
+        colors: dark
+            ? const [Color(0xFF0A5E46), Color(0xFF063A2D), Color(0xFF03211A)]
+            : const [Color(0xFF0B7A5C), Color(0xFF064E3B), Color(0xFF04382B)],
+        stops: const [0, 0.55, 1],
+      );
+
+  static List<BoxShadow> get shadow => dark
+      ? const [
+          BoxShadow(color: Color(0x33000000), blurRadius: 2, offset: Offset(0, 1)),
+          BoxShadow(color: Color(0x66000000), blurRadius: 24, offset: Offset(0, 10), spreadRadius: -12),
+        ]
+      : const [
+          BoxShadow(color: Color(0x0A0F2A22), blurRadius: 2, offset: Offset(0, 1)),
+          BoxShadow(color: Color(0x140F2A22), blurRadius: 24, offset: Offset(0, 10), spreadRadius: -12),
+        ];
+
+  static BoxDecoration card({double radius = 20, Color? color}) =>
       BoxDecoration(
-        color: color,
+        color: color ?? surface,
         borderRadius: BorderRadius.circular(radius),
         border: Border.all(color: line),
         boxShadow: shadow,
@@ -50,18 +67,18 @@ class DN {
 }
 
 class DNText {
-  static TextStyle serif({double size = 28, Color color = DN.ink, double? height}) =>
+  static TextStyle serif({double size = 28, Color? color, double? height}) =>
       GoogleFonts.fraunces(
-          fontSize: size, fontWeight: FontWeight.w700, color: color, height: height ?? 1.15, letterSpacing: -0.2);
+          fontSize: size, fontWeight: FontWeight.w700, color: color ?? DN.ink, height: height ?? 1.15, letterSpacing: -0.2);
 
   static TextStyle sans({
     double size = 15,
     FontWeight weight = FontWeight.w500,
-    Color color = DN.ink,
+    Color? color,
     double? height,
     double? spacing,
   }) =>
-      GoogleFonts.inter(fontSize: size, fontWeight: weight, color: color, height: height, letterSpacing: spacing);
+      GoogleFonts.inter(fontSize: size, fontWeight: weight, color: color ?? DN.ink, height: height, letterSpacing: spacing);
 
   static TextStyle get title => sans(size: 17, weight: FontWeight.w700);
   static TextStyle get body => sans(size: 15, color: DN.muted, height: 1.45);
@@ -72,32 +89,33 @@ class DNText {
 }
 
 ThemeData dnTheme() {
-  final base = ThemeData(useMaterial3: true, brightness: Brightness.light);
+  final base = ThemeData(useMaterial3: true, brightness: DN.dark ? Brightness.dark : Brightness.light);
+  final scheme = DN.dark
+      ? ColorScheme.dark(
+          primary: DN.emDeep, secondary: DN.saf, surface: DN.surface, error: DN.rose, onPrimary: Colors.white, onSurface: DN.ink)
+      : ColorScheme.light(
+          primary: DN.emDeep, secondary: DN.saf, surface: DN.surface, error: DN.rose, onPrimary: Colors.white, onSurface: DN.ink);
   return base.copyWith(
     scaffoldBackgroundColor: DN.bg,
-    colorScheme: const ColorScheme.light(
-      primary: DN.emDeep,
-      secondary: DN.saf,
-      surface: DN.surface,
-      error: DN.rose,
-      onPrimary: Colors.white,
-      onSurface: DN.ink,
-    ),
+    canvasColor: DN.bg,
+    colorScheme: scheme,
     textTheme: GoogleFonts.interTextTheme(base.textTheme).apply(bodyColor: DN.ink, displayColor: DN.ink),
-    dividerTheme: const DividerThemeData(color: DN.line, thickness: 1),
-    progressIndicatorTheme: const ProgressIndicatorThemeData(color: DN.em),
-    textSelectionTheme: const TextSelectionThemeData(cursorColor: DN.em),
+    dividerTheme: DividerThemeData(color: DN.line, thickness: 1),
+    progressIndicatorTheme: ProgressIndicatorThemeData(color: DN.em),
+    textSelectionTheme: TextSelectionThemeData(cursorColor: DN.em),
+    dialogTheme: DialogThemeData(backgroundColor: DN.surface),
+    popupMenuTheme: PopupMenuThemeData(color: DN.surface),
   );
 }
 
 /// A white rounded card.
 class DNCard extends StatelessWidget {
-  const DNCard({super.key, required this.child, this.padding = const EdgeInsets.all(18), this.radius = 20, this.onTap, this.color = DN.surface});
+  const DNCard({super.key, required this.child, this.padding = const EdgeInsets.all(18), this.radius = 20, this.onTap, this.color});
   final Widget child;
   final EdgeInsetsGeometry padding;
   final double radius;
   final VoidCallback? onTap;
-  final Color color;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -400,7 +418,7 @@ class DarziAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const fallback = Icon(Icons.storefront_outlined, color: DN.faint);
+    final fallback = Icon(Icons.storefront_outlined, color: DN.faint);
     Widget img;
     if (url.isEmpty) {
       img = fallback;
@@ -414,7 +432,7 @@ class DarziAvatar extends StatelessWidget {
       height: size,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: const Color(0xFFE8EEF9),
+        color: DN.pick(const Color(0xFFE8EEF9), const Color(0xFF1C2833)),
         borderRadius: BorderRadius.circular(size * 0.29),
         border: border == null ? null : Border.all(color: border!, width: 3),
       ),
@@ -473,7 +491,7 @@ class DNHero extends StatelessWidget {
     return ClipRRect(
       borderRadius: BorderRadius.vertical(bottom: Radius.circular(radius)),
       child: Container(
-        decoration: const BoxDecoration(gradient: DN.heroGradient),
+        decoration: BoxDecoration(gradient: DN.heroGradient),
         child: Stack(children: [
           Positioned.fill(child: CustomPaint(painter: _StitchPainter(glowLeft: glowLeft))),
           child,
@@ -578,8 +596,8 @@ class DNBottomNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
-        color: Color(0xF5FFFFFF),
+      decoration: BoxDecoration(
+        color: DN.pick(const Color(0xF5FFFFFF), const Color(0xF5131D19)),
         border: Border(top: BorderSide(color: DN.line)),
       ),
       child: SafeArea(
@@ -607,7 +625,7 @@ class DNBottomNav extends StatelessWidget {
                               color: i == index ? DN.emSoft : Colors.transparent,
                               borderRadius: BorderRadius.circular(99),
                             ),
-                            child: Icon(items[i].icon, size: 22, color: i == index ? DN.emDeep : DN.faint),
+                            child: Icon(items[i].icon, size: 22, color: i == index ? DN.accent : DN.faint),
                           ),
                           if (items[i].badge > 0)
                             Positioned(
@@ -630,7 +648,7 @@ class DNBottomNav extends StatelessWidget {
                         const SizedBox(height: 4),
                         Text(items[i].label,
                             style: DNText.sans(
-                                size: 11.5, weight: FontWeight.w600, color: i == index ? DN.emDeep : DN.faint)),
+                                size: 11.5, weight: FontWeight.w600, color: i == index ? DN.accent : DN.faint)),
                       ],
                     ),
                   ),
@@ -657,8 +675,8 @@ class DNTopBar extends StatelessWidget {
     return Container(
       height: 76,
       padding: const EdgeInsets.symmetric(horizontal: 32),
-      decoration: const BoxDecoration(
-        color: Color(0xF5FFFFFF),
+      decoration: BoxDecoration(
+        color: DN.pick(const Color(0xF5FFFFFF), const Color(0xF5131D19)),
         border: Border(bottom: BorderSide(color: DN.line)),
       ),
       child: Row(children: [
@@ -682,10 +700,10 @@ class DNTopBar extends StatelessWidget {
                   height: 42,
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   child: Row(children: [
-                    Icon(items[i].icon, size: 19, color: i == index ? DN.emDeep : DN.muted),
+                    Icon(items[i].icon, size: 19, color: i == index ? DN.accent : DN.muted),
                     const SizedBox(width: 8),
                     Text(items[i].label,
-                        style: DNText.sans(size: 14, weight: FontWeight.w700, color: i == index ? DN.emDeep : DN.muted)),
+                        style: DNText.sans(size: 14, weight: FontWeight.w700, color: i == index ? DN.accent : DN.muted)),
                     if (items[i].badge > 0) ...[
                       const SizedBox(width: 8),
                       Container(
@@ -700,7 +718,8 @@ class DNTopBar extends StatelessWidget {
             ),
           ),
         const Spacer(),
-        if (trailing != null) trailing!,
+        if (trailing != null) ...[trailing!, const SizedBox(width: 12)],
+        const ThemeToggle(),
       ]),
     );
   }
@@ -753,7 +772,7 @@ void showDNMessage(String message, {bool isError = true}) {
     messageText: Text(message, style: DNText.sans(size: 14, color: Colors.white)),
     icon: Icon(isError ? Icons.error_outline : Icons.check_circle_outline,
         color: isError ? const Color(0xFFFDA4AF) : const Color(0xFF6EE7B7)),
-    backgroundColor: DN.ink,
+    backgroundColor: DN.pick(const Color(0xFF0F2A22), const Color(0xFF24332C)),
     borderRadius: 14,
     margin: const EdgeInsets.all(16),
     maxWidth: 520,

@@ -18,7 +18,7 @@ class HomeScreen extends StatelessWidget {
       final i = c.tab.value;
       final body = IndexedStack(index: i, children: [
         HomeTab(c: c),
-        AreaSearchView(onPick: c.chooseArea, onUseLocation: c.showCurrentLocation),
+        AreaSearchView(onPick: c.chooseArea, onUseLocation: c.showCurrentLocation, showToggle: !wide),
         MapTab(c: c),
         const AccountTab(),
       ]);
