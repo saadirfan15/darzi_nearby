@@ -6,30 +6,79 @@ class AdminHomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = Get.find<AdminHomeController>();
-    return LayoutBuilder(builder: (context, box) {
-      final wide = box.maxWidth >= 1100;
-      return Scaffold(
-        backgroundColor: GlassColors.bg,
-        drawer: wide
-            ? null
-            : Drawer(
-                backgroundColor: const Color(0xFF0B1220),
-                child: _Sidebar(c: c, inDrawer: true),
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.slash): () =>
+            c.searchFocus.requestFocus(),
+      },
+      child: Focus(
+        autofocus: true,
+        child: LayoutBuilder(builder: (context, box) {
+          final wide = box.maxWidth >= 1100;
+          return Scaffold(
+            backgroundColor: GlassColors.bg,
+            drawer: wide
+                ? null
+                : Drawer(
+                    backgroundColor: const Color(0xFF0B1220),
+                    child: _Sidebar(c: c, inDrawer: true),
+                  ),
+            body: GlassBackground(
+              child: SafeArea(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (wide)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 16, 0, 16),
+                        child: SizedBox(width: 232, child: _Sidebar(c: c)),
+                      ),
+                    Expanded(child: _Main(c: c, wide: wide)),
+                  ],
+                ),
               ),
-        body: GlassBackground(
-          child: SafeArea(
-            child: Row(
-              children: [
-                if (wide) SizedBox(width: 256, child: _Sidebar(c: c)),
-                Expanded(child: _Main(c: c, wide: wide)),
-              ],
             ),
-          ),
-        ),
-      );
-    });
+          );
+        }),
+      ),
+    );
   }
 }
+
+// ── Helpers ──────────────────────────────────────────────────────────
+
+String _timeAgo(DateTime? d) {
+  if (d == null) return '—';
+  final diff = DateTime.now().difference(d);
+  if (diff.inMinutes < 1) return 'Just now';
+  if (diff.inMinutes < 60) return '${diff.inMinutes} min ago';
+  if (diff.inHours < 24) {
+    return '${diff.inHours} hour${diff.inHours == 1 ? '' : 's'} ago';
+  }
+  if (diff.inDays == 1) return 'Yesterday';
+  if (diff.inDays < 30) return '${diff.inDays} days ago';
+  const m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return '${d.day} ${m[d.month - 1]} ${d.year}';
+}
+
+String _waitingFor(DateTime? d) {
+  if (d == null) return 'No one is waiting';
+  final diff = DateTime.now().difference(d);
+  if (diff.inHours < 1) return 'Oldest waiting under an hour';
+  if (diff.inHours < 24) {
+    return 'Oldest waiting ${diff.inHours} hour${diff.inHours == 1 ? '' : 's'}';
+  }
+  return 'Oldest waiting ${diff.inDays} day${diff.inDays == 1 ? '' : 's'}';
+}
+
+String _greeting() {
+  final h = DateTime.now().hour;
+  if (h < 12) return 'Good morning';
+  if (h < 17) return 'Good afternoon';
+  return 'Good evening';
+}
+
+String _plural(int n, String word) => '$n $word${n == 1 ? '' : 's'}';
 
 // ── Sidebar ──────────────────────────────────────────────────────────
 
@@ -40,68 +89,73 @@ class _Sidebar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    void go(String status) {
-      c.tab.value = status;
+    void go(String s) {
+      c.openSection(s);
       if (inDrawer) Navigator.of(context).pop();
     }
 
-    return Container(
-      decoration: BoxDecoration(
-        color: const Color(0x99070B16),
-        border: inDrawer
-            ? null
-            : const Border(right: BorderSide(color: GlassColors.stroke)),
-      ),
-      padding: const EdgeInsets.fromLTRB(16, 22, 16, 18),
+    final body = Padding(
+      padding: const EdgeInsets.fromLTRB(16, 22, 16, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(children: [
-            const LogoBadge(size: 42),
+            const LogoBadge(size: 46),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text('Darzi Nearby',
-                      style: GlassText.style(size: 16, weight: FontWeight.w800)),
-                  Text('Admin console', style: GlassText.style(size: 12.5, color: GlassColors.faint)),
+                      style: GlassText.style(size: 16.5, weight: FontWeight.w800)),
+                  Text('Admin panel',
+                      style: GlassText.style(
+                          size: 12.5, weight: FontWeight.w600, color: GlassColors.gold)),
                 ],
               ),
             ),
           ]),
-          const SizedBox(height: 28),
+          const SizedBox(height: 30),
           Padding(
-            padding: const EdgeInsets.only(left: 12, bottom: 8),
-            child: Text('REVIEW', style: GlassText.overline),
+            padding: const EdgeInsets.only(left: 12, bottom: 10),
+            child: Text('MANAGE', style: GlassText.overline),
           ),
-          Obx(() => Column(children: [
-                _NavItem(
-                  icon: Icons.schedule,
-                  label: 'Pending',
-                  badge: c.count(DarziStatus.pending),
-                  badgeColor: GlassColors.gold,
-                  selected: c.tab.value == DarziStatus.pending,
-                  onTap: () => go(DarziStatus.pending),
-                ),
-                _NavItem(
-                  icon: Icons.storefront_outlined,
-                  label: 'Live darzi',
-                  badge: c.count(DarziStatus.approved),
-                  selected: c.tab.value == DarziStatus.approved,
-                  onTap: () => go(DarziStatus.approved),
-                ),
-                _NavItem(
-                  icon: Icons.block,
-                  label: 'Rejected',
-                  badge: c.count(DarziStatus.rejected),
-                  selected: c.tab.value == DarziStatus.rejected,
-                  onTap: () => go(DarziStatus.rejected),
-                ),
-              ])),
-          const SizedBox(height: 20),
+          Obx(() {
+            final s = c.section.value;
+            return Column(children: [
+              _NavItem(
+                icon: Icons.grid_view_rounded,
+                label: 'Overview',
+                selected: s == 'overview',
+                onTap: () => go('overview'),
+              ),
+              _NavItem(
+                icon: Icons.warning_amber_rounded,
+                label: 'Pending',
+                badge: c.count(DarziStatus.pending),
+                badgeColor: GlassColors.gold,
+                selected: s == DarziStatus.pending,
+                onTap: () => go(DarziStatus.pending),
+              ),
+              _NavItem(
+                icon: Icons.people_outline,
+                label: 'Live darzi',
+                badge: c.count(DarziStatus.approved),
+                selected: s == DarziStatus.approved,
+                onTap: () => go(DarziStatus.approved),
+              ),
+              _NavItem(
+                icon: Icons.delete_outline,
+                label: 'Rejected',
+                badge: c.count(DarziStatus.rejected),
+                selected: s == DarziStatus.rejected,
+                onTap: () => go(DarziStatus.rejected),
+              ),
+            ]);
+          }),
+          const SizedBox(height: 22),
           Padding(
-            padding: const EdgeInsets.only(left: 12, bottom: 8),
+            padding: const EdgeInsets.only(left: 12, bottom: 10),
             child: Text('APP', style: GlassText.overline),
           ),
           _NavItem(
@@ -109,53 +163,69 @@ class _Sidebar extends StatelessWidget {
             label: 'Open customer app',
             onTap: () => MyApp.routes.home.offAllNamed(),
           ),
-          _NavItem(
-            icon: Icons.refresh,
-            label: 'Refresh data',
-            onTap: () {
-              if (inDrawer) Navigator.of(context).pop();
-              c.load();
-            },
-          ),
           const Spacer(),
-          GlassCard(
-            padding: const EdgeInsets.all(12),
-            radius: 14,
-            child: Row(
-              children: [
-                Container(
-                  width: 38,
-                  height: 38,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    gradient: GlassColors.brandGradient,
-                    borderRadius: BorderRadius.circular(11),
-                  ),
-                  child: Text(
-                    c.adminEmail.isEmpty ? 'A' : c.adminEmail[0].toUpperCase(),
-                    style: GlassText.style(size: 15, weight: FontWeight.w800),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Admin',
-                          style: GlassText.style(size: 13.5, weight: FontWeight.w700)),
-                      Text(c.adminEmail,
-                          overflow: TextOverflow.ellipsis,
-                          style: GlassText.style(size: 12, color: GlassColors.faint)),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Sign out',
-                  onPressed: c.signOut,
-                  icon: const Icon(Icons.logout, size: 20, color: GlassColors.muted),
-                ),
-              ],
+          _AccountCard(c: c),
+        ],
+      ),
+    );
+
+    if (inDrawer) return body;
+    return GlassCard(padding: EdgeInsets.zero, radius: 22, child: body);
+  }
+}
+
+class _AccountCard extends StatelessWidget {
+  const _AccountCard({required this.c});
+  final AdminHomeController c;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0x660F172A),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: GlassColors.stroke),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(children: [
+            Container(
+              width: 40,
+              height: 40,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                gradient: GlassColors.goldGradient,
+                borderRadius: BorderRadius.circular(11),
+              ),
+              child: Text(c.adminName[0],
+                  style: GlassText.style(
+                      size: 16, weight: FontWeight.w800, color: const Color(0xFF1F1300))),
             ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(c.adminName,
+                      style: GlassText.style(size: 14.5, weight: FontWeight.w700)),
+                  Text(c.adminEmail,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GlassText.style(size: 12.5, color: GlassColors.muted)),
+                ],
+              ),
+            ),
+          ]),
+          const SizedBox(height: 12),
+          SoftButton(
+            label: 'Sign out',
+            icon: Icons.logout,
+            tone: GlassColors.rose,
+            background: GlassColors.soft(GlassColors.rose),
+            height: 44,
+            onPressed: c.signOut,
           ),
         ],
       ),
@@ -183,10 +253,11 @@ class _NavItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = selected ? GlassColors.text : GlassColors.muted;
+    final hot = badgeColor != null && (badge ?? 0) > 0;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
+      padding: const EdgeInsets.only(bottom: 6),
       child: Material(
-        color: selected ? const Color(0x333B82F6) : Colors.transparent,
+        color: selected ? const Color(0x402563EB) : Colors.transparent,
         borderRadius: BorderRadius.circular(12),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
@@ -194,12 +265,11 @@ class _NavItem extends StatelessWidget {
           child: Container(
             height: 46,
             padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: selected
-                ? BoxDecoration(
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0x553B82F6)),
-                  )
-                : null,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                  color: selected ? const Color(0x803B82F6) : Colors.transparent),
+            ),
             child: Row(
               children: [
                 Icon(icon, size: 20, color: selected ? GlassColors.blueText : color),
@@ -207,26 +277,24 @@ class _NavItem extends StatelessWidget {
                 Expanded(
                   child: Text(label,
                       style: GlassText.style(
-                          size: 14,
+                          size: 14.5,
                           weight: selected ? FontWeight.w700 : FontWeight.w600,
                           color: color)),
                 ),
                 if (badge != null)
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    constraints: const BoxConstraints(minWidth: 26),
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: badgeColor != null && badge! > 0
-                          ? GlassColors.soft(badgeColor!)
-                          : const Color(0x22A3B1C6),
+                      color: hot ? GlassColors.soft(badgeColor!) : const Color(0x26A3B1C6),
                       borderRadius: BorderRadius.circular(99),
                     ),
                     child: Text('$badge',
                         style: GlassText.style(
                             size: 12,
                             weight: FontWeight.w700,
-                            color: badgeColor != null && badge! > 0
-                                ? badgeColor!
-                                : GlassColors.muted)),
+                            color: hot ? badgeColor! : GlassColors.muted)),
                   ),
               ],
             ),
@@ -246,96 +314,181 @@ class _Main extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Obx(() {
-      switch (c.state.value) {
-        case AdminScreenState.loading:
-          return Column(children: [
-            _header(context),
-            const Expanded(
-              child: Center(
-                child: CircularProgressIndicator(color: GlassColors.blue),
-              ),
-            ),
-          ]);
-        case AdminScreenState.error:
-          return Column(children: [
-            _header(context),
-            Expanded(child: Center(child: _ErrorBox(c: c))),
-          ]);
-        case AdminScreenState.completed:
-          return LayoutBuilder(builder: (context, box) {
-            final side = box.maxWidth >= 1180;
-            final pad = box.maxWidth < 600 ? 16.0 : 32.0;
+    return LayoutBuilder(builder: (context, box) {
+      final pad = box.maxWidth < 600 ? 16.0 : 24.0;
+      return Obx(() {
+        final header = _Header(c: c, wide: wide);
+        switch (c.state.value) {
+          case AdminScreenState.loading:
+            return Padding(
+              padding: EdgeInsets.fromLTRB(pad, 0, pad, 0),
+              child: Column(children: [
+                header,
+                const Expanded(
+                  child: Center(child: CircularProgressIndicator(color: GlassColors.blue)),
+                ),
+              ]),
+            );
+          case AdminScreenState.error:
+            return Padding(
+              padding: EdgeInsets.fromLTRB(pad, 0, pad, 0),
+              child: Column(children: [
+                header,
+                Expanded(child: Center(child: _ErrorBox(c: c))),
+              ]),
+            );
+          case AdminScreenState.completed:
+            // Desktop: everything fits on one screen, the list scrolls inside
+            // its panel. Smaller screens: the whole page scrolls.
+            final fixed = box.maxWidth >= 1180 && box.maxHeight >= 720;
+            if (fixed) {
+              return Padding(
+                padding: EdgeInsets.fromLTRB(pad, 0, pad, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    header,
+                    _Stats(c: c),
+                    const SizedBox(height: 22),
+                    Expanded(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(child: _ListPanel(c: c, fill: true)),
+                          const SizedBox(width: 18),
+                          SizedBox(width: 340, child: _Insights(c: c, fill: true)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }
             return SingleChildScrollView(
-              padding: EdgeInsets.fromLTRB(pad, 0, pad, 32),
+              padding: EdgeInsets.fromLTRB(pad, 0, pad, 24),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _header(context, padded: false),
+                  header,
                   _Stats(c: c),
-                  const SizedBox(height: 24),
-                  if (side)
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(child: _ListPanel(c: c)),
-                        const SizedBox(width: 24),
-                        SizedBox(width: 320, child: _Insights(c: c)),
-                      ],
-                    )
-                  else ...[
-                    _ListPanel(c: c),
-                    const SizedBox(height: 24),
-                    _Insights(c: c),
-                  ],
+                  const SizedBox(height: 20),
+                  _ListPanel(c: c, fill: false),
+                  const SizedBox(height: 20),
+                  _Insights(c: c, fill: false),
                 ],
               ),
             );
-          });
-      }
+        }
+      });
     });
   }
+}
 
-  Widget _header(BuildContext context, {bool padded = true}) {
-    final narrow = MediaQuery.sizeOf(context).width < 600;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-          padded ? (narrow ? 16 : 32) : 0, 24, padded ? (narrow ? 16 : 32) : 0, 24),
-      child: Row(
+class _Header extends StatelessWidget {
+  const _Header({required this.c, required this.wide});
+  final AdminHomeController c;
+  final bool wide;
+
+  @override
+  Widget build(BuildContext context) {
+    final narrow = MediaQuery.sizeOf(context).width < 760;
+    final pending = c.count(DarziStatus.pending);
+    final sub = c.state.value != AdminScreenState.completed
+        ? 'Loading shops…'
+        : pending == 0
+            ? 'No shops are waiting for review.'
+            : '${_plural(pending, 'new shop')} ${pending == 1 ? 'is' : 'are'} waiting for your review.';
+
+    final title = Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (!wide) ...[
-            Builder(
-              builder: (ctx) => SoftButton(
-                icon: Icons.menu,
-                tooltip: 'Open menu',
-                height: 44,
-                onPressed: () => Scaffold.of(ctx).openDrawer(),
-              ),
-            ),
-            const SizedBox(width: 14),
-          ],
-          Expanded(
-            child: Column(
+          Text('${_greeting()}, ${c.adminName}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: narrow ? GlassText.h2 : GlassText.h1),
+          const SizedBox(height: 4),
+          Text(sub, style: GlassText.style(size: 14.5, color: GlassColors.muted)),
+        ],
+      ),
+    );
+
+    final menu = Builder(
+      builder: (ctx) => SoftButton(
+        icon: Icons.menu,
+        tooltip: 'Open menu',
+        height: 46,
+        onPressed: () => Scaffold.of(ctx).openDrawer(),
+      ),
+    );
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 22, bottom: 22),
+      child: narrow
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(children: [
+                  if (!wide) ...[menu, const SizedBox(width: 12)],
+                  title,
+                ]),
+                const SizedBox(height: 14),
+                _SearchBox(c: c),
+              ],
+            )
+          : Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Shop approvals',
-                    style: narrow ? GlassText.h2 : GlassText.h1),
-                if (!narrow) ...[
-                  const SizedBox(height: 4),
-                  Text('Review new darzi before customers can see them.',
-                      style: GlassText.body),
-                ],
+                if (!wide) ...[menu, const SizedBox(width: 14)],
+                title,
+                const SizedBox(width: 20),
+                SizedBox(width: 320, child: _SearchBox(c: c)),
               ],
             ),
+    );
+  }
+}
+
+class _SearchBox extends StatelessWidget {
+  const _SearchBox({required this.c});
+  final AdminHomeController c;
+
+  @override
+  Widget build(BuildContext context) {
+    OutlineInputBorder border(Color col, [double w = 1]) => OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: col, width: w),
+        );
+    return SizedBox(
+      height: 46,
+      child: TextField(
+        controller: c.searchText,
+        focusNode: c.searchFocus,
+        onChanged: (v) => c.query.value = v,
+        style: GlassText.style(size: 14.5),
+        cursorColor: GlassColors.blue,
+        decoration: InputDecoration(
+          hintText: 'Search darzi by name',
+          hintStyle: GlassText.style(size: 14.5, color: GlassColors.faint),
+          prefixIcon: const Icon(Icons.search, size: 20, color: GlassColors.muted),
+          suffixIcon: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Container(
+              width: 22,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: GlassColors.strokeStrong),
+              ),
+              child: Text('/', style: GlassText.style(size: 11.5, color: GlassColors.muted)),
+            ),
           ),
-          SoftButton(
-            icon: Icons.refresh,
-            label: narrow ? null : 'Refresh',
-            tooltip: 'Refresh',
-            height: 44,
-            onPressed: c.load,
-          ),
-        ],
+          filled: true,
+          fillColor: const Color(0x99111827),
+          contentPadding: EdgeInsets.zero,
+          enabledBorder: border(GlassColors.strokeStrong),
+          focusedBorder: border(GlassColors.blue, 1.5),
+        ),
       ),
     );
   }
@@ -357,14 +510,12 @@ class _ErrorBox extends StatelessWidget {
             const SizedBox(height: 16),
             Text('Could not load shops', style: GlassText.h2),
             const SizedBox(height: 6),
-            Text(c.error.value,
-                textAlign: TextAlign.center, style: GlassText.body),
+            Text(c.error.value, textAlign: TextAlign.center, style: GlassText.body),
             const SizedBox(height: 20),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                GradientButton(
-                    label: 'Try again', icon: Icons.refresh, onPressed: c.load),
+                GradientButton(label: 'Try again', icon: Icons.refresh, onPressed: c.load),
                 const SizedBox(width: 10),
                 SoftButton(label: 'Sign out', icon: Icons.logout, height: 50, onPressed: c.signOut),
               ],
@@ -376,6 +527,8 @@ class _ErrorBox extends StatelessWidget {
   }
 }
 
+// ── Stat cards ───────────────────────────────────────────────────────
+
 class _Stats extends StatelessWidget {
   const _Stats({required this.c});
   final AdminHomeController c;
@@ -384,36 +537,40 @@ class _Stats extends StatelessWidget {
   Widget build(BuildContext context) {
     final cards = [
       _StatCard(
-        icon: Icons.schedule,
+        icon: Icons.warning_amber_rounded,
         color: GlassColors.gold,
-        label: 'Waiting for review',
         value: c.count(DarziStatus.pending),
-        onTap: () => c.tab.value = DarziStatus.pending,
+        label: 'Pending review',
+        caption: _waitingFor(c.oldestPending),
+        onTap: () => c.openSection(DarziStatus.pending),
       ),
       _StatCard(
-        icon: Icons.storefront_outlined,
+        icon: Icons.check,
         color: GlassColors.green,
-        label: 'Live darzi',
         value: c.count(DarziStatus.approved),
-        onTap: () => c.tab.value = DarziStatus.approved,
+        label: 'Live darzi',
+        caption: 'Visible to customers',
+        onTap: () => c.openSection(DarziStatus.approved),
       ),
       _StatCard(
         icon: Icons.content_cut,
         color: GlassColors.blue,
-        label: 'Live services',
         value: c.serviceCount,
+        label: 'Services offered',
+        caption: 'Across live darzi',
       ),
       _StatCard(
-        icon: Icons.block,
+        icon: Icons.delete_outline,
         color: GlassColors.rose,
-        label: 'Rejected',
         value: c.count(DarziStatus.rejected),
-        onTap: () => c.tab.value = DarziStatus.rejected,
+        label: 'Rejected',
+        caption: 'Hidden from customers',
+        onTap: () => c.openSection(DarziStatus.rejected),
       ),
     ];
     return LayoutBuilder(builder: (context, box) {
-      final perRow = box.maxWidth >= 860 ? 4 : 2;
-      const gap = 16.0;
+      final perRow = box.maxWidth >= 900 ? 4 : (box.maxWidth >= 440 ? 2 : 1);
+      const gap = 18.0;
       final w = (box.maxWidth - gap * (perRow - 1)) / perRow;
       return Wrap(
         spacing: gap,
@@ -428,37 +585,81 @@ class _StatCard extends StatelessWidget {
   const _StatCard({
     required this.icon,
     required this.color,
-    required this.label,
     required this.value,
+    required this.label,
+    required this.caption,
     this.onTap,
   });
 
   final IconData icon;
   final Color color;
-  final String label;
   final int value;
+  final String label;
+  final String caption;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final card = GlassCard(
-      padding: const EdgeInsets.all(18),
-      radius: 18,
-      child: Row(
+    final card = Container(
+      height: 106,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: const Color(0xCC0F172A),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
+      ),
+      child: Stack(
         children: [
-          IconBox(icon, color: color, size: 46),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
+          // Coloured glow on the right half of the card.
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  center: const Alignment(0.75, -0.2),
+                  radius: 1.25,
+                  colors: [
+                    color.withValues(alpha: 0.42),
+                    color.withValues(alpha: 0.10),
+                    Colors.transparent,
+                  ],
+                  stops: const [0, 0.5, 1],
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 16, 14, 14),
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('$value',
-                    style: GlassText.style(size: 26, weight: FontWeight.w800, height: 1.1)),
-                const SizedBox(height: 2),
-                Text(label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: GlassText.small),
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                  child: Icon(icon, color: color, size: 22),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('$value',
+                          style: GlassText.style(size: 28, weight: FontWeight.w800, height: 1.05)),
+                      const SizedBox(height: 4),
+                      Text(label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GlassText.style(size: 14.5, weight: FontWeight.w700)),
+                      Text(caption,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GlassText.style(size: 12.5, color: GlassColors.muted)),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
@@ -473,65 +674,132 @@ class _StatCard extends StatelessWidget {
   }
 }
 
-// ── Shop list ────────────────────────────────────────────────────────
+// ── Shop list (table) ────────────────────────────────────────────────
 
 class _ListPanel extends StatelessWidget {
-  const _ListPanel({required this.c});
+  const _ListPanel({required this.c, required this.fill});
   final AdminHomeController c;
+
+  /// True when the panel has a fixed height and the rows scroll inside it.
+  final bool fill;
 
   @override
   Widget build(BuildContext context) {
     return GlassCard(
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.zero,
+      radius: 20,
       child: Obx(() {
         final items = c.visible;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              alignment: WrapAlignment.spaceBetween,
-              children: [
-                _Tabs(c: c),
-                SizedBox(
-                  width: 280,
-                  height: 44,
-                  child: TextField(
-                    controller: c.searchText,
-                    onChanged: (v) => c.query.value = v,
-                    style: GlassText.style(size: 14),
-                    cursorColor: GlassColors.blue,
-                    decoration: InputDecoration(
-                      hintText: 'Search name, email or area',
-                      hintStyle: GlassText.style(size: 14, color: GlassColors.faint),
-                      prefixIcon: const Icon(Icons.search, size: 20, color: GlassColors.muted),
-                      filled: true,
-                      fillColor: GlassColors.field,
-                      contentPadding: EdgeInsets.zero,
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(color: GlassColors.strokeStrong),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(color: GlassColors.blue, width: 1.5),
-                      ),
-                    ),
-                  ),
+        final tab = c.tab.value;
+        final title = switch (tab) {
+          DarziStatus.approved => 'Live darzi',
+          DarziStatus.rejected => 'Rejected shops',
+          _ => 'Shop requests',
+        };
+        final footer = switch (tab) {
+          DarziStatus.approved => '${c.count(tab)} live',
+          DarziStatus.rejected => '${c.count(tab)} rejected',
+          _ => '${c.count(tab)} waiting',
+        };
+
+        return LayoutBuilder(builder: (context, box) {
+          final table = box.maxWidth >= 760;
+          final rows = items.isEmpty
+              ? _Empty(tab: tab, searching: c.query.value.trim().isNotEmpty)
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final r in items) _ShopRow(c: c, r: r, table: table),
+                  ],
+                );
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: fill ? MainAxisSize.max : MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(22, 18, 18, 18),
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 12,
+                  runSpacing: 12,
+                  children: [
+                    Text(title, style: GlassText.style(size: 17, weight: FontWeight.w800)),
+                    _Tabs(c: c),
+                  ],
                 ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            if (items.isEmpty)
-              _Empty(tab: c.tab.value, searching: c.query.value.isNotEmpty)
-            else
-              for (final r in items) _ShopRow(c: c, r: r),
-          ],
-        );
+              ),
+              const Divider(height: 1, color: GlassColors.stroke),
+              if (table && items.isNotEmpty) const _TableHeader(),
+              if (fill)
+                Expanded(child: SingleChildScrollView(child: rows))
+              else
+                rows,
+              const Divider(height: 1, color: GlassColors.stroke),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(22, 6, 12, 6),
+                child: Row(children: [
+                  Expanded(
+                    child: Text(footer,
+                        style: GlassText.style(size: 13, color: GlassColors.muted)),
+                  ),
+                  TextButton(
+                    onPressed: _showGuidelines,
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Text('Review guidelines',
+                          style: GlassText.style(
+                              size: 13.5, weight: FontWeight.w700, color: GlassColors.blueText)),
+                      const SizedBox(width: 4),
+                      const Icon(Icons.chevron_right, size: 18, color: GlassColors.blueText),
+                    ]),
+                  ),
+                ]),
+              ),
+            ],
+          );
+        });
       }),
     );
+  }
+
+  void _showGuidelines() {
+    Widget point(String text) => Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Padding(
+              padding: EdgeInsets.only(top: 2),
+              child: Icon(Icons.check_circle_outline, size: 18, color: GlassColors.green),
+            ),
+            const SizedBox(width: 10),
+            Expanded(child: Text(text, style: GlassText.body)),
+          ]),
+        );
+    Get.dialog(AlertDialog(
+      backgroundColor: const Color(0xFF0F172A),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: const BorderSide(color: GlassColors.strokeStrong),
+      ),
+      title: Text('Review guidelines', style: GlassText.h2),
+      content: SizedBox(
+        width: 420,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          point('The shop name is a real tailor shop, not a person or a test.'),
+          point('The WhatsApp number is a Pakistani mobile number (03xx).'),
+          point('The location on the map matches the address in Lahore.'),
+          point('Services are real tailoring work, e.g. Shalwar Kameez, Alterations.'),
+          point('Reject anything fake, rude or copied from another shop.'),
+        ]),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Get.back(),
+          child: Text('Got it',
+              style: GlassText.style(size: 14, weight: FontWeight.w700, color: GlassColors.blueText)),
+        ),
+      ],
+    ));
   }
 }
 
@@ -547,16 +815,21 @@ class _Tabs extends StatelessWidget {
         selected: on,
         button: true,
         child: Material(
-          color: on ? const Color(0xFF1E293B) : Colors.transparent,
+          color: on ? const Color(0x592563EB) : Colors.transparent,
           borderRadius: BorderRadius.circular(10),
           child: InkWell(
             borderRadius: BorderRadius.circular(10),
             onTap: () => c.tab.value = status,
             child: Container(
-              height: 38,
+              height: 36,
               padding: const EdgeInsets.symmetric(horizontal: 14),
               alignment: Alignment.center,
-              child: Text('$label  ${c.count(status)}',
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                    color: on ? const Color(0x803B82F6) : Colors.transparent),
+              ),
+              child: Text('$label · ${c.count(status)}',
                   style: GlassText.style(
                       size: 13.5,
                       weight: FontWeight.w700,
@@ -568,20 +841,48 @@ class _Tabs extends StatelessWidget {
     }
 
     return Container(
-      padding: const EdgeInsets.all(3),
+      padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: GlassColors.field,
-        borderRadius: BorderRadius.circular(12),
+        color: const Color(0x990F172A),
+        borderRadius: BorderRadius.circular(13),
         border: Border.all(color: GlassColors.stroke),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           tab(DarziStatus.pending, 'Pending'),
+          const SizedBox(width: 4),
           tab(DarziStatus.approved, 'Live'),
+          const SizedBox(width: 4),
           tab(DarziStatus.rejected, 'Rejected'),
         ],
       ),
+    );
+  }
+}
+
+const _decisionWidth = 228.0;
+
+class _TableHeader extends StatelessWidget {
+  const _TableHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    Text h(String t) => Text(t, style: GlassText.overline);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(22, 14, 22, 14),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: GlassColors.stroke)),
+      ),
+      child: Row(children: [
+        Expanded(flex: 5, child: h('DARZI')),
+        Expanded(flex: 3, child: h('AREA')),
+        Expanded(flex: 3, child: h('JOINED')),
+        SizedBox(
+          width: _decisionWidth,
+          child: Align(alignment: Alignment.centerRight, child: h('DECISION')),
+        ),
+      ]),
     );
   }
 }
@@ -609,7 +910,7 @@ class _Empty extends StatelessWidget {
             _ => (Icons.block, 'Nothing rejected', 'Rejected shops will show here.'),
           };
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 48),
+      padding: const EdgeInsets.symmetric(vertical: 56, horizontal: 20),
       child: Column(
         children: [
           IconBox(icon, color: GlassColors.blue, size: 56),
@@ -623,114 +924,135 @@ class _Empty extends StatelessWidget {
   }
 }
 
-String _date(DateTime? d) {
-  if (d == null) return '';
-  const m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  return '${d.day} ${m[d.month - 1]} ${d.year}';
-}
-
 class _ShopRow extends StatelessWidget {
-  const _ShopRow({required this.c, required this.r});
+  const _ShopRow({required this.c, required this.r, required this.table});
   final AdminHomeController c;
   final DarziRecord r;
+  final bool table;
 
   @override
   Widget build(BuildContext context) {
     final busy = c.busy.contains(r.info.uid);
-    final meta = [
-      c.areaOf(r),
-      '${r.info.services.length} service${r.info.services.length == 1 ? '' : 's'}',
-      if (r.createdAt != null) 'Joined ${_date(r.createdAt)}',
-    ].join('  ·  ');
 
-    final actions = <Widget>[
-      SoftButton(icon: Icons.visibility_outlined, tooltip: 'View profile', onPressed: () => c.view(r)),
-      if (!r.isApproved)
-        SoftButton(
-          label: 'Approve',
-          icon: Icons.check,
-          tone: GlassColors.green,
-          background: GlassColors.soft(GlassColors.green),
-          loading: busy,
-          onPressed: () => c.setStatus(r, DarziStatus.approved),
+    final darzi = Row(children: [
+      DarziAvatar(r.info.userImgUrl.value, size: 44),
+      const SizedBox(width: 12),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(r.info.fullname.value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GlassText.style(size: 14.5, weight: FontWeight.w700)),
+            const SizedBox(height: 3),
+            Row(children: [
+              const Icon(Icons.mail_outline, size: 14, color: GlassColors.muted),
+              const SizedBox(width: 5),
+              Expanded(
+                child: Text(r.email,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GlassText.style(size: 13, color: GlassColors.muted)),
+              ),
+            ]),
+          ],
         ),
-      if (r.isPending)
+      ),
+    ]);
+
+    final area = Row(children: [
+      const Icon(Icons.place_outlined, size: 17, color: GlassColors.blueText),
+      const SizedBox(width: 6),
+      Flexible(
+        child: Text(c.areaOf(r),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: GlassText.style(size: 14, weight: FontWeight.w600)),
+      ),
+    ]);
+
+    final joined = Text(_timeAgo(r.createdAt),
+        style: GlassText.style(size: 14, color: GlassColors.muted));
+
+    Widget decision(String label, IconData? icon, Color tone, VoidCallback? onTap,
+            {bool loading = false}) =>
         SoftButton(
-          label: 'Reject',
-          icon: Icons.close,
-          tone: GlassColors.rose,
-          background: GlassColors.soft(GlassColors.rose),
-          onPressed: busy ? null : () => c.setStatus(r, DarziStatus.rejected),
-        ),
-      if (r.isApproved)
+          label: label,
+          icon: icon,
+          tone: tone,
+          background: GlassColors.soft(tone).withValues(alpha: 0.10),
+          height: 40,
+          loading: loading,
+          onPressed: onTap,
+        );
+
+    final actions = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
         SoftButton(
-          label: 'Hide',
-          icon: Icons.visibility_off_outlined,
-          tone: GlassColors.gold,
-          background: GlassColors.soft(GlassColors.gold),
-          loading: busy,
-          onPressed: () => c.setStatus(r, DarziStatus.rejected),
+          icon: Icons.visibility_outlined,
+          tooltip: 'View profile',
+          height: 40,
+          onPressed: () => c.view(r),
         ),
-      if (!r.isPending)
-        SoftButton(
-          icon: Icons.delete_outline,
-          tooltip: 'Delete shop',
-          tone: GlassColors.rose,
-          onPressed: busy ? null : () => c.delete(r),
-        ),
-    ];
+        const SizedBox(width: 6),
+        if (!r.isApproved) ...[
+          decision('Approve', Icons.check, GlassColors.green,
+              () => c.setStatus(r, DarziStatus.approved),
+              loading: busy),
+          const SizedBox(width: 6),
+        ],
+        if (r.isPending)
+          decision('Reject', null, GlassColors.rose,
+              busy ? null : () => c.setStatus(r, DarziStatus.rejected)),
+        if (r.isApproved) ...[
+          decision('Hide', Icons.visibility_off_outlined, GlassColors.gold,
+              () => c.setStatus(r, DarziStatus.rejected),
+              loading: busy),
+          const SizedBox(width: 6),
+        ],
+        if (!r.isPending)
+          SoftButton(
+            icon: Icons.delete_outline,
+            tooltip: 'Delete shop',
+            tone: GlassColors.rose,
+            height: 40,
+            onPressed: busy ? null : () => c.delete(r),
+          ),
+      ],
+    );
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: const Color(0x8C0F172A),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: GlassColors.stroke),
+      padding: const EdgeInsets.fromLTRB(22, 12, 22, 12),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: GlassColors.stroke)),
       ),
-      child: LayoutBuilder(builder: (context, box) {
-        final info = Row(
-          children: [
-            DarziAvatar(r.info.userImgUrl.value, size: 48),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(r.info.fullname.value,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: GlassText.style(size: 15.5, weight: FontWeight.w700)),
-                  const SizedBox(height: 2),
-                  Text(r.email,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: GlassText.style(size: 13, color: GlassColors.blueText)),
-                  const SizedBox(height: 4),
-                  Text(meta,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: GlassText.style(size: 12.5, color: GlassColors.faint)),
-                ],
+      child: table
+          ? Row(children: [
+              Expanded(flex: 5, child: darzi),
+              const SizedBox(width: 12),
+              Expanded(flex: 3, child: area),
+              Expanded(flex: 3, child: joined),
+              SizedBox(
+                width: _decisionWidth,
+                child: Align(alignment: Alignment.centerRight, child: actions),
               ),
+            ])
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                darzi,
+                const SizedBox(height: 10),
+                Row(children: [
+                  Flexible(child: area),
+                  const SizedBox(width: 14),
+                  joined,
+                ]),
+                const SizedBox(height: 10),
+                SingleChildScrollView(scrollDirection: Axis.horizontal, child: actions),
+              ],
             ),
-          ],
-        );
-        final buttons = Wrap(spacing: 8, runSpacing: 8, children: actions);
-        if (box.maxWidth < 640) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [info, const SizedBox(height: 12), buttons],
-          );
-        }
-        return Row(
-          children: [
-            Expanded(child: info),
-            const SizedBox(width: 12),
-            buttons,
-          ],
-        );
-      }),
     );
   }
 }
@@ -738,71 +1060,129 @@ class _ShopRow extends StatelessWidget {
 // ── Right column ─────────────────────────────────────────────────────
 
 class _Insights extends StatelessWidget {
-  const _Insights({required this.c});
+  const _Insights({required this.c, required this.fill});
   final AdminHomeController c;
-
-  Widget _bars(String title, IconData icon, Color color,
-      List<MapEntry<String, int>> data, String empty) {
-    final max = data.isEmpty ? 1 : data.first.value;
-    return GlassCard(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(children: [
-            Icon(icon, size: 18, color: color),
-            const SizedBox(width: 8),
-            Text(title, style: GlassText.style(size: 15, weight: FontWeight.w800)),
-          ]),
-          const SizedBox(height: 16),
-          if (data.isEmpty)
-            Text(empty, style: GlassText.small)
-          else
-            for (final e in data)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(children: [
-                      Expanded(
-                        child: Text(e.key,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: GlassText.style(size: 13.5, weight: FontWeight.w600)),
-                      ),
-                      Text('${e.value}',
-                          style: GlassText.style(size: 13, weight: FontWeight.w700, color: GlassColors.muted)),
-                    ]),
-                    const SizedBox(height: 6),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(99),
-                      child: LinearProgressIndicator(
-                        value: e.value / max,
-                        minHeight: 6,
-                        color: color,
-                        backgroundColor: const Color(0xFF1E293B),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-        ],
-      ),
-    );
-  }
+  final bool fill;
 
   @override
   Widget build(BuildContext context) {
-    return Obx(() => Column(
+    return Obx(() {
+      final services = c.topServices;
+      final areas = c.byArea;
+      final maxS = services.isEmpty ? 1 : services.first.value;
+
+      final top = GlassCard(
+        padding: const EdgeInsets.all(22),
+        radius: 20,
+        child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _bars('Top services', Icons.content_cut, GlassColors.blue,
-                c.topServices, 'Services appear once shops are live.'),
+            Text('Top services', style: GlassText.style(size: 17, weight: FontWeight.w800)),
+            const SizedBox(height: 2),
+            Text('How many darzi offer each service',
+                style: GlassText.style(size: 13, color: GlassColors.muted)),
             const SizedBox(height: 16),
-            _bars('Live darzi by area', Icons.place_outlined, GlassColors.gold,
-                c.byArea, 'No live shops yet.'),
+            if (services.isEmpty)
+              Text('Services appear once shops are live.', style: GlassText.small)
+            else
+              for (final e in services)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(children: [
+                        Expanded(
+                          child: Text(e.key,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GlassText.style(size: 14, weight: FontWeight.w700)),
+                        ),
+                        Text('${e.value} darzi',
+                            style: GlassText.style(size: 13, color: GlassColors.muted)),
+                      ]),
+                      const SizedBox(height: 7),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(99),
+                        child: LinearProgressIndicator(
+                          value: e.value / maxS,
+                          minHeight: 6,
+                          color: GlassColors.blue,
+                          backgroundColor: const Color(0xFF1E293B),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
           ],
-        ));
+        ),
+      );
+
+      final areaList = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (areas.isEmpty)
+            Text('No live shops yet.', style: GlassText.small)
+          else
+            for (final e in areas)
+              Container(
+                height: 46,
+                margin: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                decoration: BoxDecoration(
+                  color: const Color(0x660F172A),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: GlassColors.stroke),
+                ),
+                child: Row(children: [
+                  Container(
+                    width: 30,
+                    height: 30,
+                    decoration: BoxDecoration(
+                      color: GlassColors.soft(GlassColors.blue),
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                    child: const Icon(Icons.place_outlined, size: 17, color: GlassColors.blueText),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(e.key,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GlassText.style(size: 14.5, weight: FontWeight.w700)),
+                  ),
+                  Text('${e.value} darzi',
+                      style: GlassText.style(size: 13, color: GlassColors.muted)),
+                ]),
+              ),
+        ],
+      );
+
+      final byArea = GlassCard(
+        padding: const EdgeInsets.all(22),
+        radius: 20,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: fill ? MainAxisSize.max : MainAxisSize.min,
+          children: [
+            Text('Darzi by area', style: GlassText.style(size: 17, weight: FontWeight.w800)),
+            const SizedBox(height: 2),
+            Text('Nearest Lahore area to each shop',
+                style: GlassText.style(size: 13, color: GlassColors.muted)),
+            const SizedBox(height: 16),
+            if (fill) Expanded(child: SingleChildScrollView(child: areaList)) else areaList,
+          ],
+        ),
+      );
+
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          top,
+          const SizedBox(height: 18),
+          if (fill) Expanded(child: byArea) else byArea,
+        ],
+      );
+    });
   }
 }

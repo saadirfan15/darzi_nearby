@@ -17,6 +17,32 @@ class AdminHomeController extends GetxController {
 
   final _areaCache = <String, String>{};
 
+  /// Sidebar selection: overview, pending, approved or rejected.
+  final section = 'overview'.obs;
+  final searchFocus = FocusNode();
+
+  void openSection(String s) {
+    section.value = s;
+    tab.value = s == 'overview' ? DarziStatus.pending : s;
+  }
+
+  /// First name from the admin email, e.g. saad@gmail.com -> Saad.
+  String get adminName {
+    final p = adminEmail.split('@').first.replaceAll(RegExp(r'[^A-Za-z]'), '');
+    return p.isEmpty ? 'Admin' : p[0].toUpperCase() + p.substring(1);
+  }
+
+  DateTime? get oldestPending {
+    DateTime? oldest;
+    for (final r in records) {
+      final d = r.createdAt;
+      if (r.isPending && d != null && (oldest == null || d.isBefore(oldest))) {
+        oldest = d;
+      }
+    }
+    return oldest;
+  }
+
   String get adminEmail => server.login.logedInUser?.email ?? '';
 
   @override
@@ -28,6 +54,7 @@ class AdminHomeController extends GetxController {
   @override
   void onClose() {
     searchText.dispose();
+    searchFocus.dispose();
     super.onClose();
   }
 
