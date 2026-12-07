@@ -1,4 +1,5 @@
 import 'package:darzi_nearby/api/darzi_nearby_api.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 class LoginApi extends MyApi {
   LoginApi(super.api);
@@ -112,6 +113,54 @@ class LoginApi extends MyApi {
       }
     } catch (e) {
       return handleError(e, 'Account not created');
+    }
+  }
+
+  /// Signs in with Google or Facebook ([provider] is 'google' or 'facebook').
+  /// A first-time user gets a `users` document with [role].
+  /// Returns an error message, '' when the user closed the window, or null.
+  Future<String?> signInWithSocial(String provider, String role) async {
+    final name = provider == 'google' ? 'Google' : 'Facebook';
+    try {
+      final AuthProvider p = provider == 'google'
+          ? (GoogleAuthProvider()..setCustomParameters({'prompt': 'select_account'}))
+          : (FacebookAuthProvider()..addScope('email'));
+      final cred = kIsWeb ? await api.auth.signInWithPopup(p) : await api.auth.signInWithProvider(p);
+      final user = cred.user!;
+      final doc = await _users.doc(user.uid).get();
+      if (!doc.exists) {
+        // Someone who already has a shop stays a darzi.
+        final shop = await api.firestore.collection('darzi').doc(user.uid).get();
+        final r = shop.exists ? AppRole.darzi : (role == AppRole.darzi ? AppRole.darzi : AppRole.customer);
+        await _users.doc(user.uid).set({
+          'role': r,
+          'email': user.email ?? '',
+          'created_at': FieldValue.serverTimestamp(),
+        });
+      }
+      return null;
+    } on FirebaseAuthException catch (e) {
+      switch (e.code) {
+        case 'popup-closed-by-user':
+        case 'cancelled-popup-request':
+        case 'web-context-canceled':
+        case 'canceled':
+          return '';
+        case 'popup-blocked':
+          return 'Your browser blocked the $name window. Please allow pop-ups and try again.';
+        case 'operation-not-allowed':
+          return '$name sign in is not turned on yet.';
+        case 'account-exists-with-different-credential':
+          return 'This email already has an account. Please sign in with email and password.';
+        case 'unauthorized-domain':
+          return 'This website is not allowed for $name sign in yet.';
+        case 'network-request-failed':
+          return 'No internet connection.';
+        default:
+          return '$name sign in failed. Please try again.';
+      }
+    } catch (e) {
+      return handleError(e, '$name sign in failed');
     }
   }
 

@@ -54,6 +54,27 @@ class AuthController extends GetxController {
     }
   }
 
+  /// Which social button is working: 'google', 'facebook' or ''.
+  final socialBusy = ''.obs;
+
+  Future<void> social(String provider) async {
+    if (loading.value || socialBusy.value.isNotEmpty) return;
+    socialBusy.value = provider;
+    try {
+      // New accounts take the type picked on "Create account"; otherwise customer.
+      final err = await server.login.signInWithSocial(provider, isSignUp ? role.value : AppRole.customer);
+      if (err != null) {
+        if (err.isNotEmpty) showDNMessage(err);
+        return;
+      }
+      await Session.goHome();
+    } catch (e) {
+      showDNMessage(e.toString());
+    } finally {
+      socialBusy.value = '';
+    }
+  }
+
   Future<void> browse() => Session.openCustomerApp();
 
   @override

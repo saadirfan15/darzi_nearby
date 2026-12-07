@@ -1,4 +1,5 @@
 import 'package:darzi_nearby/darzi_nearby.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 /// One sign in / create account page for customers, darzi and admins.
 class AuthScreen extends StatelessWidget {
@@ -285,6 +286,8 @@ class _FormCard extends StatelessWidget {
                   expand: true,
                   onPressed: c.submit,
                 ),
+                const SizedBox(height: 18),
+                _SocialBox(c: c),
                 if (!signUp) ...[
                   const SizedBox(height: 18),
                   Row(children: [
@@ -416,6 +419,123 @@ class _BrowseLink extends StatelessWidget {
             TextSpan(text: 'Browse darzi without an account', style: DNText.sans(size: 14, weight: FontWeight.w700, color: DN.em)),
           ],
         )),
+      ),
+    );
+  }
+}
+
+const _googleSvg =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">'
+    '<path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/>'
+    '<path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/>'
+    '<path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2A12 12 0 0 1 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/>'
+    '<path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3a12 12 0 0 1-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/>'
+    '</svg>';
+
+const _facebookSvg =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">'
+    '<circle cx="24" cy="24" r="22" fill="#1877F2"/>'
+    '<path fill="#FFFFFF" d="M26.6 46V30.3h5.2l.8-6.1h-6v-3.9c0-1.8.5-3 3-3h3.2v-5.4c-.6-.1-2.4-.2-4.6-.2-4.6 0-7.7 2.8-7.7 7.9v4.5h-5.2v6.1h5.2V46z"/>'
+    '</svg>';
+
+/// Soft box with round Google and Facebook buttons.
+class _SocialBox extends StatelessWidget {
+  const _SocialBox({required this.c});
+  final AuthController c;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+      decoration: BoxDecoration(
+        color: DN.sandSoft,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: DN.line),
+      ),
+      child: Column(children: [
+        Text('or continue with', style: DNText.sans(size: 12.5, weight: FontWeight.w600, color: DN.faint)),
+        const SizedBox(height: 12),
+        Obx(() => Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              _SocialCircle(
+                label: 'Google',
+                svg: _googleSvg,
+                busy: c.socialBusy.value == 'google',
+                onTap: () => c.social('google'),
+              ),
+              const SizedBox(width: 34),
+              _SocialCircle(
+                label: 'Facebook',
+                svg: _facebookSvg,
+                busy: c.socialBusy.value == 'facebook',
+                onTap: () => c.social('facebook'),
+              ),
+            ])),
+      ]),
+    );
+  }
+}
+
+class _SocialCircle extends StatefulWidget {
+  const _SocialCircle({required this.label, required this.svg, required this.busy, required this.onTap});
+  final String label;
+  final String svg;
+  final bool busy;
+  final VoidCallback onTap;
+
+  @override
+  State<_SocialCircle> createState() => _SocialCircleState();
+}
+
+class _SocialCircleState extends State<_SocialCircle> {
+  bool _hover = false;
+  bool _down = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final scale = _down ? 0.92 : (_hover ? 1.07 : 1.0);
+    return Semantics(
+      button: true,
+      label: 'Continue with ${widget.label}',
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: (_) => setState(() => _hover = true),
+        onExit: (_) => setState(() => _hover = false),
+        child: GestureDetector(
+          onTapDown: (_) => setState(() => _down = true),
+          onTapCancel: () => setState(() => _down = false),
+          onTapUp: (_) => setState(() => _down = false),
+          onTap: widget.onTap,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            AnimatedScale(
+              scale: scale,
+              duration: const Duration(milliseconds: 160),
+              curve: Curves.easeOutBack,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                width: 58,
+                height: 58,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: DN.surface,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: _hover ? DN.em.withValues(alpha: 0.5) : DN.line, width: 1.5),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: _hover ? 0.12 : 0.06),
+                      blurRadius: _hover ? 16 : 10,
+                      offset: const Offset(0, 5),
+                    ),
+                  ],
+                ),
+                child: widget.busy
+                    ? CircularProgressIndicator(strokeWidth: 2.4, color: DN.em)
+                    : SvgPicture.string(widget.svg),
+              ),
+            ),
+            const SizedBox(height: 7),
+            Text(widget.label, style: DNText.sans(size: 12.5, weight: FontWeight.w700, color: DN.muted)),
+          ]),
+        ),
       ),
     );
   }
