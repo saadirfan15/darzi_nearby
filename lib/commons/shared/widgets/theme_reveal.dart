@@ -51,13 +51,14 @@ class ThemeReveal extends StatefulWidget {
 
 class _ThemeRevealState extends State<ThemeReveal> with SingleTickerProviderStateMixin {
   final _boundary = GlobalKey();
-  late final AnimationController _ac = AnimationController(vsync: this, duration: const Duration(milliseconds: 1000))
-    ..addListener(() => setState(() {}))
+  late final AnimationController _ac = AnimationController(vsync: this, duration: const Duration(milliseconds: 850))
     ..addStatusListener((s) {
       if (s == AnimationStatus.completed) _clear();
     });
+  late final Animation<double> _eased = CurvedAnimation(parent: _ac, curve: Curves.easeInOutCubic);
   ui.Image? _old;
   Offset _origin = Offset.zero;
+  bool _busy = false;
 
   @override
   void initState() {
@@ -74,6 +75,7 @@ class _ThemeRevealState extends State<ThemeReveal> with SingleTickerProviderStat
   }
 
   void _clear() {
+    if (!mounted) return;
     setState(() {
       _old?.dispose();
       _old = null;
@@ -81,24 +83,36 @@ class _ThemeRevealState extends State<ThemeReveal> with SingleTickerProviderStat
   }
 
   Future<void> reveal(Offset origin) async {
-    if (_ac.isAnimating) return;
-    ui.Image? shot;
-    if (!MediaQuery.disableAnimationsOf(context)) {
-      try {
-        final ro = _boundary.currentContext?.findRenderObject() as RenderRepaintBoundary?;
-        shot = await ro?.toImage(pixelRatio: MediaQuery.devicePixelRatioOf(context));
-      } catch (_) {
-        shot = null; // Picture not available: switch without the effect.
+    if (_busy) return;
+    _busy = true;
+    try {
+      ui.Image? shot;
+      if (!MediaQuery.disableAnimationsOf(context)) {
+        try {
+          final ro = _boundary.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+          shot = await ro?.toImage(pixelRatio: MediaQuery.devicePixelRatioOf(context));
+        } catch (_) {
+          shot = null; // Picture not available: switch without the effect.
+        }
       }
+      if (!mounted) return;
+      if (shot != null) {
+        // Old picture covers the screen while the app rebuilds underneath,
+        // so the heavy rebuild frame is hidden and the spread starts clean.
+        _ac.value = 0;
+        setState(() {
+          _old?.dispose();
+          _old = shot;
+          _origin = origin;
+        });
+      }
+      ThemeCtl._apply(!DN.dark);
+      await WidgetsBinding.instance.endOfFrame;
+      await WidgetsBinding.instance.endOfFrame;
+      if (shot != null && mounted) await _ac.forward(from: 0);
+    } finally {
+      _busy = false;
     }
-    ThemeCtl._apply(!DN.dark);
-    if (shot == null || !mounted) return;
-    setState(() {
-      _old?.dispose();
-      _old = shot;
-      _origin = origin;
-    });
-    _ac.forward(from: 0);
   }
 
   @override
@@ -109,13 +123,9 @@ class _ThemeRevealState extends State<ThemeReveal> with SingleTickerProviderStat
       if (old != null)
         Positioned.fill(
           child: IgnorePointer(
-            child: CustomPaint(
-              painter: _LiquidPainter(
-                image: old,
-                origin: _origin,
-                t: Curves.easeInOutCubic.transform(_ac.value),
-                raw: _ac.value,
-                rim: DN.em,
+            child: RepaintBoundary(
+              child: CustomPaint(
+                painter: _LiquidPainter(image: old, origin: _origin, eased: _eased, raw: _ac, rim: DN.em),
               ),
             ),
           ),
@@ -125,15 +135,18 @@ class _ThemeRevealState extends State<ThemeReveal> with SingleTickerProviderStat
 }
 
 class _LiquidPainter extends CustomPainter {
-  _LiquidPainter({required this.image, required this.origin, required this.t, required this.raw, required this.rim});
+  _LiquidPainter({required this.image, required this.origin, required this.eased, required this.raw, required this.rim})
+      : super(repaint: raw);
   final ui.Image image;
   final Offset origin;
-  final double t; // eased progress
-  final double raw; // linear progress, drives the wobble
+  final Animation<double> eased;
+  final Animation<double> raw; // linear progress, drives the wobble
   final Color rim;
 
   @override
   void paint(Canvas canvas, Size size) {
+    final t = eased.value;
+    final lin = raw.value;
     // Far enough to cover the furthest corner even at the wobble's low point.
     final far = [
       Offset.zero,
@@ -142,32 +155,30 @@ class _LiquidPainter extends CustomPainter {
       Offset(size.width, size.height),
     ].map((c) => (c - origin).distance).reduce(math.max);
     final r = far * 1.2 * t;
-    final amp = (10 + r * 0.07) * (1 - raw * 0.9);
-    final blob = _blob(r, amp);
+    final amp = (10 + r * 0.07) * (1 - lin * 0.9);
+    final blob = _blob(r, amp, lin);
 
-    final screen = Path()..addRect(Offset.zero & size);
-    final outside = Path.combine(PathOperation.difference, screen, blob);
-
-    canvas.save();
-    canvas.clipPath(outside);
-    canvas.drawImageRect(
-      image,
-      Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
-      Offset.zero & size,
-      Paint()..filterQuality = FilterQuality.medium,
+    // Screen minus blob in one path (even-odd), painted with the old picture.
+    // No clipping or path boolean ops, so each frame is a single cheap draw.
+    final outside = Path()
+      ..fillType = PathFillType.evenOdd
+      ..addRect(Offset.zero & size)
+      ..addPath(blob, Offset.zero);
+    final m = Matrix4.diagonal3Values(size.width / image.width, size.height / image.height, 1);
+    canvas.drawPath(
+      outside,
+      Paint()..shader = ImageShader(image, TileMode.clamp, TileMode.clamp, m.storage, filterQuality: FilterQuality.low),
     );
-    canvas.restore();
 
-    // Soft glossy edge so the front reads as liquid, fading as it settles.
-    final fade = (1 - raw).clamp(0.0, 1.0);
+    // Glossy front edge, fading as it settles.
+    final fade = 1 - lin;
     if (r > 1 && fade > 0) {
       canvas.drawPath(
         blob,
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 10
-          ..color = rim.withValues(alpha: 0.18 * fade)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
+          ..strokeWidth = 8
+          ..color = rim.withValues(alpha: 0.12 * fade),
       );
       canvas.drawPath(
         blob,
@@ -179,18 +190,17 @@ class _LiquidPainter extends CustomPainter {
     }
   }
 
-  Path _blob(double r, double amp) {
-    const n = 96;
-    final pts = <Offset>[];
-    final phase = raw * 2 * math.pi;
-    for (var i = 0; i < n; i++) {
+  Path _blob(double r, double amp, double lin) {
+    const n = 56;
+    final phase = lin * 2 * math.pi;
+    final pts = List<Offset>.generate(n, (i) {
       final a = i / n * 2 * math.pi;
       final w = math.sin(5 * a + phase * 1.6) * 0.55 +
           math.sin(3 * a - phase * 1.1 + 1.3) * 0.35 +
           math.sin(9 * a + phase * 2.4 + 0.7) * 0.15;
       final rr = math.max(0.0, r + amp * w);
-      pts.add(origin + Offset(math.cos(a), math.sin(a)) * rr);
-    }
+      return origin + Offset(math.cos(a), math.sin(a)) * rr;
+    });
     // Smooth curve through the midpoints for a fluid outline.
     final path = Path();
     Offset mid(int i) => (pts[i % n] + pts[(i + 1) % n]) / 2;
@@ -205,7 +215,7 @@ class _LiquidPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _LiquidPainter old) => old.t != t || old.image != image;
+  bool shouldRepaint(covariant _LiquidPainter old) => old.image != image || old.origin != origin;
 }
 
 /// Sun / moon button for the top-right corner of every screen.
