@@ -50,13 +50,13 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'AIzaSyBY5dAk22Ht8Plh2RGtASJriv8ow9uWiyA',
-    appId: '1:352218423065:web:07f82e66fafa252bf76f88',
-    messagingSenderId: '352218423065',
-    projectId: 'darzinearby-e0457',
-    authDomain: 'darzinearby-e0457.firebaseapp.com',
-    storageBucket: 'darzinearby-e0457.appspot.com',
-    measurementId: 'G-MGSZR3PKW6',
+    apiKey: 'AIzaSyCDGW3iCglPI_GpqYR_oMYNnhYCIXP7Nhs',
+    appId: '1:731573456709:web:aae2d9a08b78aa7f25f82c',
+    messagingSenderId: '731573456709',
+    projectId: 'darzi-nearby-3de02',
+    authDomain: 'darzi-nearby-3de02.firebaseapp.com',
+    storageBucket: 'darzi-nearby-3de02.firebasestorage.app',
+    measurementId: 'G-C3P4TH5HE3',
   );
 
   static const FirebaseOptions android = FirebaseOptions(
