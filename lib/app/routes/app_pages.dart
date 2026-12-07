@@ -1,6 +1,5 @@
 import 'package:darzi_nearby/app/middleware/direct_url.dart';
 import 'package:darzi_nearby/darzi_nearby.dart';
-import 'package:darzi_nearby/models/dummy.dart';
 
 class AppPages extends AppRoutes {
   @override
@@ -15,8 +14,8 @@ class AppPages extends AppRoutes {
         permission,
         adminHome,
         adminLogin,
-        adminAddDarzi,
-        adminEditDarziProfile,
+        darziJoin,
+        darziShop,
       ];
   static final directUrl = DirectUrlMiddleware();
 
@@ -61,19 +60,16 @@ class AppPages extends AppRoutes {
     binding: LoginBinding(),
   );
 
-  final adminEditDarziProfile = AppRouteModalData<DarziInfo>(
-      name: '/admin/edit_profile',
-      page: (data) => EditDarziScreen(darziInfo: data),
-      onErrorData: () => DummyData.darzi.i1,
-      binding: EditDarziBinding(),
-      middlewares: [Middleware.login]);
+  final darziJoin = AppRouteModalSimple(
+    name: '/darzi/join',
+    page: () => const DarziJoinScreen(),
+    binding: DarziJoinBinding(),
+  );
 
-  final adminAddDarzi = AppRouteModalSimple(
-    name: '/admin/add',
-    page: () => const AddDarziScreen(),
-    binding: AddDarziBinding(),
-    middlewares: [
-      Middleware.login,
-    ],
+  final darziShop = AppRouteModalSimple(
+    name: '/darzi/shop',
+    page: () => const DarziShopScreen(),
+    binding: DarziShopBinding(),
+    middlewares: [Middleware.darzi],
   );
 }

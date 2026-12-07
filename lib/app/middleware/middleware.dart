@@ -4,4 +4,5 @@ class Middleware {
   final home = HomeMiddleware();
   final location = LocationMiddleware();
   static final login = LoginMiddleware();
+  static final darzi = DarziMiddleware();
 }

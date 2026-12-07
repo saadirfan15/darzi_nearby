@@ -4,44 +4,39 @@ import 'package:flutter/foundation.dart';
 class DarziApi extends MyApi {
   DarziApi(super.api);
 
-  // final ServiceApi _service;
-  static const String isValidKey_ = 'is_valid';
+  static const String statusKey = DarziRecord.statusKey;
+  static const String emailKey = DarziRecord.emailKey;
+  static const String createdAtKey = DarziRecord.createdAtKey;
+
   CollectionReference get _coll => api.firestore.collection('darzi');
   DocumentReference _darziDoc(String uid) => _coll.doc(uid);
-  Future<Iterable<Map<String, dynamic>>> get _getAllDarzi async {
-    QuerySnapshot snapshot = await _coll.get();
+
+  // ── Customer side ──────────────────────────────────────────────────
+
+  Future<Iterable<Map<String, dynamic>>> get _approvedDarzi async {
+    final snapshot =
+        await _coll.where(statusKey, isEqualTo: DarziStatus.approved).get();
     return snapshot.docs.map((e) => e.data() as Map<String, dynamic>);
   }
 
-  Future<DarziInfo> addDarzi(DarziInfoAdd darziInfoAdd) async =>
-      adminOnly<DarziInfo>((adminInfo) async => await _addDarzi(darziInfoAdd));
-  Future<DarziInfo> editDarzi(DarziInfoAdd darziInfoAdd) async =>
-      adminOnly<DarziInfo>((adminInfo) async => await _editDarzi(darziInfoAdd));
-  Future<String?> removeDarzi(String darziUid) async =>
-      adminOnly<String?>((adminInfo) async => await _removeDarzi(darziUid));
-
   Future<List<DarziInfo>> getDarziByName(String darziName) async {
     try {
-      final allDarzi = await _getAllDarzi;
+      final allDarzi = await _approvedDarzi;
       final res = <DarziInfo>[];
       darziName = darziName.toLowerCase();
       for (var darzi in allDarzi) {
-        if (darzi[isValidKey_] != true) {
-          // MAKE SURE DELETE THIS OR ETC
-          continue;
-        }
         try {
           String name = darzi[DarziInfoBasicK.fullname] ?? '';
           if (name.toLowerCase().contains(darziName)) {
             res.add(DarziInfo.fromJson(darzi));
           }
         } catch (e) {
-//
+          debugPrint("Skipping invalid darzi: $e");
         }
       }
       return res;
     } catch (e) {
-      debugPrint("ERROR 2 $e");
+      debugPrint("getDarziByName failed: $e");
       return [];
     }
   }
@@ -49,144 +44,129 @@ class DarziApi extends MyApi {
   Future<List<DarziInfoWithDistance>> getDarziByCordinates(
       Cordinates cordinates) async {
     try {
-      final allDarzi = await _getAllDarzi;
+      final allDarzi = await _approvedDarzi;
       final res = <DarziInfoWithDistance>[];
       for (var darzi in allDarzi) {
-        if (darzi[isValidKey_] != true) {
-          // MAKE SURE DELETE THIS OR ETC
-          continue;
-        }
         try {
           final dCor = Cordinates.fromJson(darzi[DarziInfoBasicK.cordinates]);
           final distance = cordinates.distance(dCor);
           if (distance <= 2500) {
-            res.add(DarziInfoWithDistance(
-              DarziInfo.fromJson(darzi),
-              distance,
-            ));
+            res.add(DarziInfoWithDistance(DarziInfo.fromJson(darzi), distance));
           }
         } catch (e) {
-          debugPrint("ERROR $e");
+          debugPrint("Skipping invalid darzi: $e");
         }
       }
       return res;
     } catch (e) {
-      debugPrint("ERROR 3 $e");
+      debugPrint("getDarziByCordinates failed: $e");
       return [];
     }
   }
 
-  // Future<void> updateDarzi(String darziUid, DarziInfo darzi) async =>
-  //     adminOnly((adminInfo) async {
-  //       darziDoc(darziUid).update({
-  //         DarziInfoK.name: darzi.fullName.value,
-  //         DarziInfoK.coordinates: {
-  //           CordinateInfoK.x: darzi.coordinates.x.value,
-  //           CordinateInfoK.y: darzi.coordinates.y.value
-  //         },
-  //         DarziInfoK.userImgUrl: darzi.userImgUrl.value,
-  //         DarziInfoK.phoneNo: darzi.phoneNo.value,
-  //         DarziInfoK.address: darzi.address.value,
-  //         DarziInfoK.locationUrl: darzi.locationUrl.value,
-  //       }).catchError((error) {
-  //         throw error;
-  //       });
-  //       ServerApiX.debugPrint('Darzi Info Updated');
-  //     });
+  // ── Darzi (shop owner) side ────────────────────────────────────────
 
-  Future<DarziInfo?> getDarzi(String darziUid) async {
+  /// The signed-in darzi's own shop, or null if they haven't created it yet.
+  Future<DarziRecord?> getMyShop() async {
+    final user = api.login.logedInUser;
+    if (user == null) throw 'Please sign in first';
+    final snap = await _darziDoc(user.uid).get();
+    if (!snap.exists) return null;
+    return DarziRecord.fromJson(snap.data() as Map<String, dynamic>);
+  }
+
+  /// Creates or updates the signed-in darzi's shop. A new shop starts as
+  /// pending; editing keeps the current review status.
+  Future<DarziRecord> saveMyShop(DarziInfoAdd shop) async {
+    final user = api.login.logedInUser;
+    if (user == null) throw 'Please sign in first';
     try {
-      DocumentSnapshot darziSnapshot = await _darziDoc(darziUid).get();
+      final data = DarziInfoAdd.uid(user.uid, shop);
+      final imageUrl = await _addDarziImage(data.userImgFile, data);
+      final services = await _addServicesImages(data.serviceAdds, data);
+      final gallery = await _addOptionalImages(data.optionalMedia, data);
+      final darzi = DarziInfo.basic(
+        basic: data,
+        userImgUrl: imageUrl,
+        optionalImages: gallery,
+        services: services,
+      );
 
-      if (darziSnapshot.exists) {
-        var darziData = darziSnapshot.data()!;
-        return DarziInfo.fromJson(darziData as Map<String, dynamic>);
-      } else {
-        return null;
-      }
-    } catch (e) {
-      // return null;
-      throw 'Error retrieving Darzi: $e';
-    }
-  }
-
-  // REQUIRED FUNCTIONS
-  FutureOr<DarziInfo> _editDarzi(
-    DarziInfoAdd dataWithId,
-  ) async {
-    final data = dataWithId;
-
-    final darziImageUrl = data.userImgFile.value is String
-        ? ImageUrl(data.userImgFile.value)
-        : data.userImgFile.value is ImageUrl
-            ? data.userImgFile.value as ImageUrl
-            : await _addDarziImage(data.userImgFile, data);
-
-    final servicesData = await _addServicesImages(data.serviceAdds, data);
-    final optionalImages = await _addOptionalImages(data.optionalMedia, data);
-    final darzi = DarziInfo.basic(
-      basic: data,
-      userImgUrl: darziImageUrl,
-      optionalImages: optionalImages,
-      services: servicesData,
-    );
-    return _addDarziInDb(darzi);
-  }
-
-  FutureOr<DarziInfo> _addDarzi(DarziInfoAdd dataWithoutId) async {
-    final uid = (await _coll.add(<String, dynamic>{isValidKey_: false})).id;
-    final data = DarziInfoAdd.uid(uid, dataWithoutId);
-    final darziImageUrl = await _addDarziImage(data.userImgFile, data);
-    final servicesData = await _addServicesImages(data.serviceAdds, data);
-    final optionalImages = await _addOptionalImages(data.optionalMedia, data);
-    final darzi = DarziInfo.basic(
-      basic: data,
-      userImgUrl: darziImageUrl,
-      optionalImages: optionalImages,
-      services: servicesData,
-    );
-    return _addDarziInDb(darzi);
-  }
-
-  FutureOr<String?> _removeDarzi(String uid) async {
-    try {
-      await _darziDoc(uid).delete();
-      return null;
-    } catch (e) {
-      return handleError(e, "Darzi not removed");
-    }
-  }
-
-  Future<DarziInfo> _addDarziInDb(DarziInfo darzi) async {
-    // TODO: please verify this
-    try {
+      final ref = _darziDoc(user.uid);
+      final existing = await ref.get();
       final json = darzi.toDbJson;
-      json[isValidKey_] = true;
-      await _coll.doc(darzi.uid).update(json);
-      return darzi;
+      json[emailKey] = user.email ?? '';
+      if (existing.exists) {
+        final old = existing.data() as Map<String, dynamic>;
+        json[statusKey] = old[statusKey] ?? DarziStatus.pending;
+        await ref.update(json);
+      } else {
+        json[statusKey] = DarziStatus.pending;
+        json[createdAtKey] = FieldValue.serverTimestamp();
+        await ref.set(json);
+      }
+      return (await getMyShop())!;
     } catch (e) {
-      throw handleError(e, 'Darzi not added');
+      throw handleError(e, 'Shop profile not saved');
     }
   }
+
+  // ── Admin side ─────────────────────────────────────────────────────
+
+  Future<List<DarziRecord>> getAllForAdmin() async =>
+      adminOnly<List<DarziRecord>>((_) async {
+        final snapshot = await _coll.get();
+        final res = <DarziRecord>[];
+        for (final doc in snapshot.docs) {
+          try {
+            res.add(DarziRecord.fromJson(doc.data() as Map<String, dynamic>));
+          } catch (e) {
+            debugPrint("Skipping invalid darzi ${doc.id}: $e");
+          }
+        }
+        res.sort((a, b) => (b.createdAt ?? DateTime(2000))
+            .compareTo(a.createdAt ?? DateTime(2000)));
+        return res;
+      });
+
+  Future<void> setStatus(String darziUid, String status) async =>
+      adminOnly<void>((_) async {
+        try {
+          await _darziDoc(darziUid).update({statusKey: status});
+        } catch (e) {
+          throw handleError(e, 'Status not updated');
+        }
+      });
+
+  Future<String?> removeDarzi(String darziUid) async =>
+      adminOnly<String?>((_) async {
+        try {
+          await _darziDoc(darziUid).delete();
+          return null;
+        } catch (e) {
+          return handleError(e, "Darzi not removed");
+        }
+      });
+
+  // ── Image uploads ──────────────────────────────────────────────────
 
   static final SettableMetadata metadata =
       SettableMetadata(contentType: 'image/jpeg');
+
   Future<ImageUrl> _addDarziImage(
       FileOrImgUrl val, DarziInfoBasic darzi) async {
-    try {
-      if (val.isFile || val.isXFile || val.isCroppedFile) {
-        Reference storageRef =
+    if (val.isFile || val.isXFile || val.isCroppedFile) {
+      try {
+        final storageRef =
             api.storage.ref().child('profile_pic').child('${darzi.uid}.jpg');
-        final data = await val.data;
-        await storageRef.putData(data!, metadata);
-        String downloadURL = await storageRef.getDownloadURL();
-        return ImageUrl(downloadURL);
+        await storageRef.putData((await val.data)!, metadata);
+        return ImageUrl(await storageRef.getDownloadURL());
+      } catch (e) {
+        debugPrint("Profile upload failed: $e");
+        throw "Unable to upload image";
       }
-      return ImageUrl(val.imgStringValue);
-    } catch (e) {
-      debugPrint("ERROR $e");
-      throw "Unable to upload image";
     }
+    return ImageUrl(val.imgStringValue);
   }
 
   Future<ServiceInfo> _addServiceImage(
@@ -194,12 +174,10 @@ class DarziApi extends MyApi {
     final imgFile = data.serviceImageFile;
     String path = imgFile.imgStringValue;
     if (imgFile.isFile || imgFile.isXFile || imgFile.isCroppedFile) {
-      String imageName = '${darzi.uid}_${data.serviceName.value}.jpg';
-      Reference storageReference =
-          api.storage.ref().child('service_images/$imageName');
-      final data1 = await imgFile.data;
-      await storageReference.putData(data1!, metadata);
-      path = await storageReference.getDownloadURL();
+      final imageName = '${darzi.uid}_${data.serviceName.value}.jpg';
+      final ref = api.storage.ref().child('service_images/$imageName');
+      await ref.putData((await imgFile.data)!, metadata);
+      path = await ref.getDownloadURL();
     }
     return ServiceInfo(
       serviceName: data.serviceName,
@@ -209,47 +187,26 @@ class DarziApi extends MyApi {
   }
 
   Future<List<ServiceInfo>> _addServicesImages(
-      List<ServiceInfoAdd> data, DarziInfoBasic darzi) async {
-    final servicesF = <Future<ServiceInfo>>[];
-
-    for (var service in data) {
-      servicesF.add(_addServiceImage(service, darzi));
-    }
-    final serviceList = <ServiceInfo>[];
-    for (var f in servicesF) {
-      final r = await f;
-      serviceList.add(r);
-    }
-    return serviceList.toList();
+      List<ServiceInfoAdd> data, DarziInfoBasic darzi) {
+    return Future.wait(data.map((s) => _addServiceImage(s, darzi)));
   }
 
   Future<List<String>> _addOptionalImages(
-      List<FileOrImgUrl> data, DarziInfoBasic darzi) async {
-    final imagesF = <Future<String>>[];
-
-    int count = 0;
-    for (var image in data) {
-      imagesF.add(_addOptinalImage(image, darzi, count));
-      count++;
-      if (count == 5) break;
-    }
-    final imageList = <String>[];
-    for (var f in imagesF) {
-      final r = await f;
-      imageList.add(r);
-    }
-    return imageList.toList();
+      List<FileOrImgUrl> data, DarziInfoBasic darzi) {
+    final images = data.take(5).toList();
+    return Future.wait([
+      for (var i = 0; i < images.length; i++)
+        _addOptionalImage(images[i], darzi, i),
+    ]);
   }
 
-  Future<String> _addOptinalImage(
+  Future<String> _addOptionalImage(
       FileOrImgUrl data, DarziInfoBasic darzi, int count) async {
     if (data.isFile || data.isXFile || data.isCroppedFile) {
-      String imageName = '${darzi.uid}_$count.jpg';
-      Reference storageReference =
-          api.storage.ref().child('optional_images/$imageName');
-      await storageReference.putData((await data.data)!, metadata);
-      String downloadURL = await storageReference.getDownloadURL();
-      return downloadURL;
+      final ref =
+          api.storage.ref().child('optional_images/${darzi.uid}_$count.jpg');
+      await ref.putData((await data.data)!, metadata);
+      return ref.getDownloadURL();
     }
     return data.imgStringValue;
   }

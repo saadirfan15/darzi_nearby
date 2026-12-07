@@ -1,32 +1,39 @@
 import 'package:darzi_nearby/darzi_nearby.dart';
 
 class LoginController extends GetxController {
-  @override
-  void onInit() {
-    super.onInit();
+  final formKey = GlobalKey<FormState>();
+  final email = TextEditingController();
+  final password = TextEditingController();
+  final loading = false.obs;
+  final hidePassword = true.obs;
 
-    Future.delayed(const Duration(milliseconds: 150))
-        .then((value) => _onInit());
-  }
-
-  void _onInit() {}
-
-  final form = LoginForm();
+  String? validateEmail(String? v) => Email(v ?? '').isValid;
+  String? validatePassword(String? v) => Password(v ?? '').isValid;
 
   Future<void> doLogin() async {
-    if (form.isValid) {
-      final li = form.loginInfo;
-      li.throwIfNotValid();
-      try {
-        final res = await server.login.login(li);
-        if (res == null) {
-          MyApp.routes.adminHome.offAllNamed();
-        } else {
-          Utility.showError(res);
-        }
-      } catch (e) {
-        Utility.showError(e);
+    if (loading.value) return;
+    if (!(formKey.currentState?.validate() ?? false)) return;
+    loading.value = true;
+    try {
+      final res = await server.login.login(
+        LoginInfo(email: email.text, password: password.text),
+      );
+      if (res == null) {
+        MyApp.routes.adminHome.offAllNamed();
+      } else {
+        showGlassMessage(res);
       }
+    } catch (e) {
+      showGlassMessage(e.toString());
+    } finally {
+      loading.value = false;
     }
+  }
+
+  @override
+  void onClose() {
+    email.dispose();
+    password.dispose();
+    super.onClose();
   }
 }

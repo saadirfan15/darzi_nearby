@@ -317,6 +317,8 @@ class _HomeScreenState extends State<HomeScreen> {
             item(Icons.list_alt_rounded, 'Show all darzi',
                 () => controller.updateSearch(clearAll: true)),
             const Divider(height: 1),
+            item(Icons.storefront_outlined, 'Join as darzi',
+                MyApp.routes.darziJoin.toNamed),
             item(
                 Icons.admin_panel_settings_outlined, 'Admin login', onLoginTap),
             item(Icons.info_outline_rounded, 'About', _showAbout),
