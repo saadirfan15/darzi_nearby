@@ -4,18 +4,17 @@ enum ScreenState { loading, error, completed }
 
 class HomeController extends GetxController {
   final searchText = TextEditingController();
-  final UserSearchDarzi sd = UserSearchDarzi();
   final SearchArea sa = SearchArea();
   final state = ScreenState.loading.obs;
   bool isLoading = false;
-  late final RxList<DarziInfoWithDistance> darizs =
-      <DarziInfoWithDistance>[].obs;
-  //  late final RxList<DarziInfoWithDistance>  =
-  // <DarziInfoWithDistance>[].obs;
-  /// Distance filters shown as chips on the home screen.
-  /// `null` max distance means "show all".
+  final darizs = <DarziInfoWithDistance>[].obs;
+
+  /// Bottom navigation: 0 home, 1 search area, 2 map, 3 account.
+  final tab = 0.obs;
+
+  /// Distance filters shown as chips. `null` means "show all".
   static const List<({String label, double? maxMeters})> filters = [
-    (label: 'All', maxMeters: null),
+    (label: 'All nearby', maxMeters: null),
     (label: 'Within 1 km', maxMeters: 1000),
     (label: 'Within 2 km', maxMeters: 2000),
   ];
@@ -28,63 +27,99 @@ class HomeController extends GetxController {
     return darizs.where((d) => d.isValidDistance && d.distance <= max).toList();
   }
 
-  final Rx<PakistanAreaWithDistance?> location =
-      Rx<PakistanAreaWithDistance?>(null);
-  PakistanAreaWithDistance? get currentLocation => Location.position != null
-      ? sa.nearestArea(Location.position!.toCordinates)
-      : null;
+  /// Area the list is centred on; null when searching by name.
+  final location = Rx<PakistanAreaWithDistance?>(null);
+
+  /// True when the list came from a name search, not a location.
+  final byName = false.obs;
+
+  PakistanAreaWithDistance? get currentLocation =>
+      Location.position != null ? sa.nearestArea(Location.position!.toCordinates) : null;
+
+  /// Centre of the map: the chosen area, or the user's position.
+  Cordinates? get mapCenter {
+    final area = location.value;
+    if (area != null) {
+      final p = Location.position;
+      // When the area is the user's own nearest area, centre on the user.
+      if (p != null && currentLocation?.pakistanArea.name == area.pakistanArea.name) {
+        return p.toCordinates;
+      }
+      return area.pakistanArea.cordinates;
+    }
+    return Location.position?.toCordinates;
+  }
+
+  String get locationLabel {
+    final area = location.value;
+    if (byName.value) return 'All of Lahore';
+    if (area == null) return 'Choose your area';
+    return '${area.pakistanArea.name}, Lahore';
+  }
+
   @override
   void onInit() {
     super.onInit();
-    location.value = Location.position != null
-        ? sa.nearestArea(Location.position!.toCordinates)
-        : null;
-
-    Future.delayed(const Duration(milliseconds: 150))
-        .then((value) => _onInit());
+    location.value = currentLocation;
+    Future.delayed(const Duration(milliseconds: 150)).then((_) => updateSearch());
   }
 
-  void _onInit() {
-    updateSearch();
-  }
-
-  Future<void> updateSearch(
-      {PakistanAreaWithDistance? data,
-      String? name,
-      bool clearAll = false}) async {
+  Future<void> updateSearch({PakistanAreaWithDistance? data, String? name, bool clearAll = false}) async {
+    if (isLoading) return;
     try {
-      if (!clearAll) {
-        data ??= currentLocation;
-      } else {
+      if (clearAll) {
         data = null;
+      } else if (name == null) {
+        data ??= currentLocation;
       }
-      if (!isLoading) {
-        isLoading = true;
-        location.value = data;
-        state.value = ScreenState.loading;
-        if (data != null) {
-          // WHEN SOME LOCATION IS HIT
-          searchText.text = data.pakistanArea.name;
-          final res = await server.darzi
-              .getDarziByCordinates(data.pakistanArea.cordinates);
-          res.sort((a, b) => a.distance.compareTo(b.distance));
-          darizs.assignAll(res);
-        } else {
-          final sValue = name ?? '';
-          searchText.text = sValue;
-          final res = await server.darzi.getDarziByName(sValue);
-          darizs
-              .assignAll(res.map((e) => DarziInfoWithDistance(e, -1)).toList());
-        }
-
-        state.value = ScreenState.completed;
-        isLoading = false;
+      isLoading = true;
+      location.value = data;
+      state.value = ScreenState.loading;
+      if (data != null) {
+        byName.value = false;
+        searchText.clear();
+        final center = (data == currentLocation && Location.position != null)
+            ? Location.position!.toCordinates
+            : data.pakistanArea.cordinates;
+        final res = await server.darzi.getDarziByCordinates(center);
+        res.sort((a, b) => a.distance.compareTo(b.distance));
+        darizs.assignAll(res);
+      } else {
+        byName.value = true;
+        final res = await server.darzi.getDarziByName(name ?? '');
+        final here = Location.position?.toCordinates;
+        darizs.assignAll(res.map((e) => here == null
+            ? DarziInfoWithDistance(e, -1)
+            : DarziInfoWithDistance.byCordinates(e, here)));
+        if (here != null) darizs.sort((a, b) => a.distance.compareTo(b.distance));
       }
+      state.value = ScreenState.completed;
     } catch (e) {
       state.value = ScreenState.error;
+    } finally {
+      isLoading = false;
     }
   }
 
-  Future<void> showCurrentLocation() async =>
-      await updateSearch(data: currentLocation);
+  void searchByName(String name) {
+    selectedFilter.value = 0;
+    updateSearch(name: name.trim());
+  }
+
+  Future<void> showCurrentLocation() async {
+    if (!await Location.isPermissionGranted && !await Location.getPermission) {
+      showDNMessage('Please allow location access to find darzi near you.');
+      return;
+    }
+    await Location.getLocation;
+    await updateSearch(data: currentLocation);
+    tab.value = 0;
+  }
+
+  void chooseArea(PakistanAreaWithDistance area) {
+    updateSearch(data: area);
+    tab.value = 0;
+  }
+
+  void openProfile(DarziInfo d) => MyApp.routes.darziProfile.toNamed(d);
 }

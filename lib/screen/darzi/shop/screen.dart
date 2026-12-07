@@ -1,178 +1,317 @@
 import 'package:darzi_nearby/darzi_nearby.dart';
 
+/// The darzi (shop owner) app: home, edit shop, account.
 class DarziShopScreen extends StatelessWidget {
   const DarziShopScreen({super.key});
+
+  static const _items = [
+    DNNavItem(Icons.home_outlined, 'Home'),
+    DNNavItem(Icons.storefront_outlined, 'My shop'),
+    DNNavItem(Icons.person_outline, 'Account'),
+  ];
 
   @override
   Widget build(BuildContext context) {
     final c = Get.find<DarziShopController>();
-    return Scaffold(
-      body: GlassBackground(
-        child: SafeArea(
-          child: Column(
-            children: [
-              _TopBar(c: c),
-              Expanded(
-                child: Obx(() {
-                  if (c.loading.value) {
-                    return const Center(
-                        child: CircularProgressIndicator(color: GlassColors.blue));
-                  }
-                  if (c.loadError.value.isNotEmpty) {
-                    return Center(
-                      child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        Text('Could not load your shop', style: GlassText.h2),
-                        const SizedBox(height: 6),
-                        Text(c.loadError.value, style: GlassText.body),
-                        const SizedBox(height: 16),
-                        GradientButton(
-                            label: 'Try again', icon: Icons.refresh, onPressed: c.load),
-                      ]),
-                    );
-                  }
-                  return LayoutBuilder(builder: (context, box) {
-                    final wide = box.maxWidth >= 1040;
-                    final pad = box.maxWidth < 600 ? 16.0 : 40.0;
-                    final form = _ShopForm(c: c);
-                    final side = _PreviewPanel(c: c);
-                    return SingleChildScrollView(
-                      padding: EdgeInsets.fromLTRB(pad, 24, pad, 40),
-                      child: Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 1240),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              _StatusBanner(c: c),
-                              const SizedBox(height: 20),
-                              if (wide)
-                                Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Expanded(child: form),
-                                    const SizedBox(width: 24),
-                                    SizedBox(width: 380, child: side),
-                                  ],
-                                )
-                              else ...[
-                                form,
-                                const SizedBox(height: 20),
-                                side,
-                              ],
-                            ],
-                          ),
-                        ),
-                      ),
-                    );
-                  });
-                }),
-              ),
-            ],
+    final wide = DN.wide(context);
+    return Obx(() {
+      Widget body;
+      if (c.loading.value) {
+        body = const Center(child: CircularProgressIndicator());
+      } else if (c.loadError.value.isNotEmpty) {
+        body = Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Text('Could not load your shop', style: DNText.title),
+              const SizedBox(height: 6),
+              Text(c.loadError.value, textAlign: TextAlign.center, style: DNText.body),
+              const SizedBox(height: 16),
+              DNButton(label: 'Try again', icon: Icons.refresh, onPressed: c.load),
+            ]),
           ),
+        );
+      } else {
+        body = IndexedStack(index: c.tab.value, children: [
+          _HomeTab(c: c),
+          _ShopForm(c: c),
+          _AccountTab(c: c),
+        ]);
+      }
+      if (wide) {
+        return Scaffold(
+          body: Column(children: [
+            DNTopBar(
+              items: _items,
+              index: c.tab.value,
+              onTap: (i) => c.tab.value = i,
+              subtitle: 'Darzi',
+              trailing: Text(c.email, style: DNText.small),
+            ),
+            Expanded(child: body),
+          ]),
+        );
+      }
+      return Scaffold(
+        body: body,
+        bottomNavigationBar: DNBottomNav(items: _items, index: c.tab.value, onTap: (i) => c.tab.value = i),
+      );
+    });
+  }
+}
+
+// ── Home tab ─────────────────────────────────────────────────────────
+
+class _HomeTab extends StatelessWidget {
+  const _HomeTab({required this.c});
+  final DarziShopController c;
+
+  @override
+  Widget build(BuildContext context) {
+    final wide = DN.wide(context);
+    return SafeArea(
+      bottom: false,
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(20, wide ? 28 : 12, 20, 24),
+        child: DNPage(
+          maxWidth: 920,
+          child: Obx(() {
+            final r = c.record.value;
+            final name = r?.info.fullname.value ?? 'Welcome';
+            final grid = [
+              _Action(Icons.edit_outlined, DN.em, DN.emSoft, 'Edit details', 'Name, phone, address', () => c.tab.value = 1),
+              _Action(Icons.content_cut, DN.saf, DN.safSoft, 'Services', '${c.services.length} added', () => c.tab.value = 1),
+              _Action(Icons.place_outlined, DN.blue, DN.blueSoft, 'Location', c.areaName, () => c.tab.value = 1),
+              _Action(Icons.visibility_outlined, DN.ink, DN.sand, 'Preview', 'See what customers see', c.preview),
+            ];
+            return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Row(children: [
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('Assalam o Alaikum,', style: DNText.sans(size: 13.5, color: DN.muted)),
+                    const SizedBox(height: 2),
+                    Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, style: DNText.serif(size: wide ? 34 : 25)),
+                  ]),
+                ),
+                DarziAvatar(c.avatar.value, size: 50),
+              ]),
+              const SizedBox(height: 18),
+              _StatusCard(record: r, onSetup: () => c.tab.value = 1),
+              const SizedBox(height: 14),
+              _Strength(c: c),
+              const DNSection('Manage your shop'),
+              LayoutBuilder(builder: (context, box) {
+                final cols = box.maxWidth >= 700 ? 4 : 2;
+                const gap = 12.0;
+                final w = (box.maxWidth - gap * (cols - 1)) / cols;
+                return Wrap(spacing: gap, runSpacing: gap, children: [
+                  for (final a in grid) SizedBox(width: w, child: a),
+                ]);
+              }),
+            ]);
+          }),
         ),
       ),
     );
   }
 }
 
-class _TopBar extends StatelessWidget {
-  const _TopBar({required this.c});
-  final DarziShopController c;
+class _StatusCard extends StatelessWidget {
+  const _StatusCard({required this.record, required this.onSetup});
+  final DarziRecord? record;
+  final VoidCallback onSetup;
 
   @override
   Widget build(BuildContext context) {
-    final narrow = MediaQuery.sizeOf(context).width < 600;
+    final r = record;
+    // Steps: account, shop details, review, live.
+    final step = r == null ? 1 : (r.isApproved ? 4 : 2);
+    final (bg, border, fg, sub, icon, title, text) = r == null
+        ? (const [Color(0xFFEFF8F3), Color(0xFFDDF1E6)], const Color(0xFFB9E2CC), DN.emDeep, DN.emText, Icons.storefront_outlined,
+            'Set up your shop', 'Add your details so customers can find you.')
+        : r.isApproved
+            ? (const [Color(0xFFEFF8F3), Color(0xFFDDF1E6)], const Color(0xFFB9E2CC), DN.emDeep, DN.emText,
+                Icons.check_circle_outline, 'Your shop is live', 'Customers nearby can find you and message you.')
+            : r.isRejected
+                ? (const [Color(0xFFFFF1F3), Color(0xFFFFE4E8)], const Color(0xFFFBC5CF), const Color(0xFF9F1239), DN.rose, Icons.block,
+                    'Your shop is hidden', 'Please check your details. Contact support if this is a mistake.')
+                : (const [Color(0xFFFFF6E3), Color(0xFFFDEBC6)], const Color(0xFFF6D9A0), const Color(0xFF78350F), DN.safText,
+                    Icons.schedule, 'Waiting for approval', 'Usually reviewed within a day. You can keep editing.');
     return Container(
-      height: 72,
-      padding: EdgeInsets.symmetric(horizontal: narrow ? 16 : 40),
-      decoration: const BoxDecoration(
-        color: Color(0x99070B16),
-        border: Border(bottom: BorderSide(color: GlassColors.stroke)),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: bg),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: border),
       ),
-      child: Row(children: [
-        const LogoBadge(size: 40),
-        const SizedBox(width: 12),
-        Text('My shop', style: GlassText.style(size: 17, weight: FontWeight.w800)),
-        const Spacer(),
-        if (!narrow) ...[
-          Text(c.email, style: GlassText.small),
-          const SizedBox(width: 14),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Container(
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
+            child: Icon(icon, color: sub),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: DNText.sans(size: 16.5, weight: FontWeight.w700, color: fg)),
+              Text(text, style: DNText.sans(size: 13, color: sub)),
+            ]),
+          ),
+        ]),
+        if (r == null || !r.isRejected) ...[
+          const SizedBox(height: 18),
+          Row(children: [
+            _Step(label: 'Account', state: 2),
+            _Line(done: step >= 2),
+            _Step(label: 'Shop details', state: step >= 2 ? 2 : 1),
+            _Line(done: step >= 4),
+            _Step(label: 'Review', state: step >= 4 ? 2 : (step == 2 ? 1 : 0)),
+            _Line(done: step >= 4),
+            _Step(label: 'Live', state: step >= 4 ? 2 : 0, icon: Icons.storefront_outlined),
+          ]),
         ],
-        SoftButton(
-          icon: Icons.logout,
-          label: narrow ? null : 'Sign out',
-          tooltip: 'Sign out',
-          onPressed: c.signOut,
-        ),
+        if (r == null) ...[
+          const SizedBox(height: 16),
+          DNButton(label: 'Add shop details', icon: Icons.arrow_forward, expand: true, onPressed: onSetup),
+        ],
       ]),
     );
   }
 }
 
-class _StatusBanner extends StatelessWidget {
-  const _StatusBanner({required this.c});
+class _Step extends StatelessWidget {
+  const _Step({required this.label, required this.state, this.icon = Icons.schedule});
+  final String label;
+
+  /// 0 = not reached, 1 = current, 2 = done.
+  final int state;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 64,
+      child: Column(children: [
+        Container(
+          width: 30,
+          height: 30,
+          decoration: BoxDecoration(
+            color: state == 2 ? DN.em : Colors.white.withValues(alpha: state == 1 ? 1 : 0.6),
+            shape: BoxShape.circle,
+            boxShadow: state == 1 ? const [BoxShadow(color: Color(0x33D97706), spreadRadius: 4)] : null,
+          ),
+          child: Icon(state == 2 ? Icons.check : icon, size: 16, color: state == 2 ? Colors.white : DN.saf),
+        ),
+        const SizedBox(height: 6),
+        Text(label,
+            maxLines: 1,
+            overflow: TextOverflow.visible,
+            softWrap: false,
+            style: DNText.sans(size: 11, weight: FontWeight.w700, color: const Color(0xFF6B4A1E))),
+      ]),
+    );
+  }
+}
+
+class _Line extends StatelessWidget {
+  const _Line({required this.done});
+  final bool done;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Container(
+        height: 3,
+        margin: const EdgeInsets.only(bottom: 20),
+        decoration: BoxDecoration(
+          color: done ? DN.em : const Color(0x66D97706),
+          borderRadius: BorderRadius.circular(2),
+        ),
+      ),
+    );
+  }
+}
+
+class _Strength extends StatelessWidget {
+  const _Strength({required this.c});
   final DarziShopController c;
 
   @override
   Widget build(BuildContext context) {
-    return Obx(() {
-      final r = c.record.value;
-      final (color, icon, title, text) = r == null
-          ? (
-              GlassColors.blue,
-              Icons.storefront_outlined,
-              'Set up your shop',
-              'Fill in your details and save. Our team will review your shop before customers can see it.'
-            )
-          : r.isApproved
-              ? (
-                  GlassColors.green,
-                  Icons.check_circle_outline,
-                  'Your shop is live',
-                  'Customers nearby can find you and message you on WhatsApp.'
-                )
-              : r.isRejected
-                  ? (
-                      GlassColors.rose,
-                      Icons.block,
-                      'Your shop is not visible',
-                      'Our team hid your shop. Check your details and contact support if you think this is a mistake.'
-                    )
-                  : (
-                      GlassColors.gold,
-                      Icons.hourglass_top,
-                      'Waiting for approval',
-                      'Your shop will appear for customers once our team approves it. You can keep editing meanwhile.'
-                    );
-      return Container(
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(colors: [
-            color.withValues(alpha: 0.16),
-            color.withValues(alpha: 0.04),
-          ]),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: color.withValues(alpha: 0.35)),
-        ),
-        child: Row(children: [
-          IconBox(icon, color: color),
+    return DNCard(
+      padding: const EdgeInsets.all(16),
+      child: Obx(() {
+        final list = c.checklist;
+        final pct = c.strength;
+        final todo = list.where((e) => !e.$1).take(2).toList();
+        final done = list.where((e) => e.$1).take(2 - todo.length.clamp(0, 2)).toList();
+        return Row(children: [
+          SizedBox(
+            width: 74,
+            height: 74,
+            child: Stack(alignment: Alignment.center, children: [
+              SizedBox.expand(
+                child: CircularProgressIndicator(
+                  value: pct,
+                  strokeWidth: 8,
+                  strokeCap: StrokeCap.round,
+                  color: DN.em,
+                  backgroundColor: const Color(0xFFEEF5F1),
+                ),
+              ),
+              Text('${(pct * 100).round()}%', style: DNText.sans(size: 17, weight: FontWeight.w800)),
+            ]),
+          ),
           const SizedBox(width: 16),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: GlassText.style(size: 16, weight: FontWeight.w700)),
-              const SizedBox(height: 2),
-              Text(text, style: GlassText.small),
+              Text('Shop profile', style: DNText.sans(size: 15, weight: FontWeight.w700)),
+              const SizedBox(height: 6),
+              for (final e in [...done, ...todo])
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Row(children: [
+                    Icon(e.$1 ? Icons.check_circle_outline : Icons.add, size: 16, color: e.$1 ? DN.em : DN.saf),
+                    const SizedBox(width: 7),
+                    Expanded(child: Text(e.$2, style: DNText.small)),
+                  ]),
+                ),
             ]),
           ),
-          if (r != null && MediaQuery.sizeOf(context).width >= 700) ...[
-            const SizedBox(width: 12),
-            StatusPill(r.status),
-          ],
-        ]),
-      );
-    });
+        ]);
+      }),
+    );
   }
 }
+
+class _Action extends StatelessWidget {
+  const _Action(this.icon, this.color, this.bg, this.title, this.text, this.onTap);
+  final IconData icon;
+  final Color color;
+  final Color bg;
+  final String title;
+  final String text;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return DNCard(
+      onTap: onTap,
+      padding: const EdgeInsets.all(16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        IconBox(icon, color: color, background: bg, size: 44),
+        const SizedBox(height: 12),
+        Text(title, style: DNText.sans(size: 15, weight: FontWeight.w700)),
+        const SizedBox(height: 2),
+        Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: DNText.small),
+      ]),
+    );
+  }
+}
+
+// ── My shop (edit) tab ───────────────────────────────────────────────
 
 class _ShopForm extends StatelessWidget {
   const _ShopForm({required this.c});
@@ -180,151 +319,238 @@ class _ShopForm extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GlassCard(
-      padding: const EdgeInsets.all(26),
-      child: Form(
-        key: c.formKey,
-        child: LayoutBuilder(builder: (context, box) {
-          final two = box.maxWidth >= 560;
-          Widget pair(Widget a, Widget b) => two
-              ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Expanded(child: a),
-                  const SizedBox(width: 18),
-                  Expanded(child: b),
-                ])
-              : Column(children: [a, const SizedBox(height: 16), b]);
-
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('Shop details', style: GlassText.h2),
-              const SizedBox(height: 4),
-              Text('This is what customers see on your profile.', style: GlassText.small),
-              const SizedBox(height: 22),
-              pair(
-                GlassField(
-                  label: 'Shop name',
-                  controller: c.name,
-                  icon: Icons.storefront_outlined,
-                  hint: 'Usman Gents Tailor',
-                  validator: c.validateName,
-                ),
-                GlassField(
-                  label: 'WhatsApp number',
-                  controller: c.phone,
-                  icon: Icons.phone_outlined,
-                  hint: '0345 1122334',
-                  keyboardType: TextInputType.phone,
-                  validator: c.validatePhone,
-                ),
-              ),
-              const SizedBox(height: 16),
-              GlassField(
-                label: 'Address',
-                controller: c.address,
-                icon: Icons.place_outlined,
-                hint: 'Shop 12, Liberty Market, Gulberg III, Lahore',
-                validator: c.validateAddress,
-              ),
-              const SizedBox(height: 22),
-              Text('Shop location', style: GlassText.label),
-              const SizedBox(height: 4),
-              Text('Stand at your shop and tap "Use my location", or type the numbers from Google Maps.',
-                  style: GlassText.style(size: 12.5, color: GlassColors.faint)),
-              const SizedBox(height: 10),
-              pair(
-                GlassField(
-                  label: 'Latitude',
-                  controller: c.lat,
-                  hint: '31.510240',
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  validator: c.validateCoord,
-                ),
-                GlassField(
-                  label: 'Longitude',
-                  controller: c.lon,
-                  hint: '74.344120',
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  validator: c.validateCoord,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Obx(() => SoftButton(
-                      icon: Icons.my_location,
-                      label: 'Use my location',
-                      tone: GlassColors.blueText,
-                      height: 44,
-                      loading: c.locating.value,
-                      onPressed: c.useMyLocation,
-                    )),
-              ),
-              const SizedBox(height: 26),
-              Row(children: [
-                Expanded(child: Text('Services', style: GlassText.h2)),
-                Obx(() => Text('${c.services.length} added', style: GlassText.small)),
-              ]),
-              const SizedBox(height: 12),
-              Obx(() => Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (var i = 0; i < c.services.length; i++)
-                        _ServiceRow(
-                          s: c.services[i],
-                          onRemove: () => c.removeService(i),
-                        ),
-                    ],
-                  )),
-              _AddServiceButton(c: c),
-            ],
-          );
-        }),
-      ),
-    );
-  }
-}
-
-class _ServiceRow extends StatelessWidget {
-  const _ServiceRow({required this.s, required this.onRemove});
-  final ServiceDraft s;
-  final VoidCallback onRemove;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
-      decoration: BoxDecoration(
-        color: const Color(0x8C0F172A),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: GlassColors.stroke),
-      ),
-      child: Row(children: [
-        const IconBox(Icons.content_cut, color: GlassColors.blue, size: 38),
-        const SizedBox(width: 12),
+    final wide = DN.wide(context);
+    return SafeArea(
+      bottom: false,
+      child: Column(children: [
         Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(s.name, style: GlassText.style(size: 14.5, weight: FontWeight.w700)),
-            if (s.description.isNotEmpty)
-              Text(s.description,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GlassText.style(size: 12.5, color: GlassColors.muted)),
-          ]),
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(20, wide ? 28 : 12, 20, 24),
+            child: DNPage(
+              maxWidth: 720,
+              child: Form(
+                key: c.formKey,
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Row(children: [
+                    Expanded(child: Obx(() => Text(c.record.value == null ? 'Set up your shop' : 'Edit shop', style: DNText.serif(size: 28)))),
+                    Obx(() => c.record.value == null ? const SizedBox() : StatusPill(c.record.value!.status)),
+                  ]),
+                  const SizedBox(height: 4),
+                  Text('This is what customers see on your profile.', style: DNText.body),
+                  const SizedBox(height: 18),
+                  Text('Profile picture', style: DNText.label),
+                  const SizedBox(height: 10),
+                  Obx(() => Wrap(spacing: 10, runSpacing: 10, children: [
+                        for (final a in AvatarConfig.items)
+                          Semantics(
+                            button: true,
+                            selected: c.avatar.value == a,
+                            label: 'Choose picture',
+                            child: GestureDetector(
+                              onTap: () => c.avatar.value = a,
+                              child: MouseRegion(
+                                cursor: SystemMouseCursors.click,
+                                child: AnimatedContainer(
+                                  duration: const Duration(milliseconds: 160),
+                                  padding: const EdgeInsets.all(2),
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(18),
+                                    border: Border.all(width: 3, color: c.avatar.value == a ? DN.em : Colors.transparent),
+                                  ),
+                                  child: DarziAvatar(a, size: 50),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ])),
+                  const SizedBox(height: 18),
+                  DNField(
+                    label: 'Shop name',
+                    controller: c.name,
+                    icon: Icons.storefront_outlined,
+                    hint: 'Usman Gents Tailor',
+                    validator: c.validateName,
+                  ),
+                  const SizedBox(height: 14),
+                  DNField(
+                    label: 'WhatsApp number',
+                    controller: c.phone,
+                    icon: Icons.call_outlined,
+                    hint: '0345 1122334',
+                    keyboardType: TextInputType.phone,
+                    validator: c.validatePhone,
+                  ),
+                  const SizedBox(height: 14),
+                  DNField(
+                    label: 'Address',
+                    controller: c.address,
+                    icon: Icons.place_outlined,
+                    hint: 'Shop 12, Liberty Market, Gulberg III',
+                    validator: c.validateAddress,
+                  ),
+                  const SizedBox(height: 14),
+                  _LocationCard(c: c),
+                  Obx(() => DNSection('Services', action: '${c.services.length} added')),
+                  Obx(() => Column(children: [
+                        for (var i = 0; i < c.services.length; i++)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: DNCard(
+                              padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
+                              child: Row(children: [
+                                const IconBox(Icons.content_cut, color: DN.em, background: DN.emSoft, size: 40),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                    Text(c.services[i].name, style: DNText.sans(size: 14.5, weight: FontWeight.w700)),
+                                    if (c.services[i].description.isNotEmpty)
+                                      Text(c.services[i].description,
+                                          maxLines: 1, overflow: TextOverflow.ellipsis, style: DNText.small),
+                                  ]),
+                                ),
+                                IconButton(
+                                  tooltip: 'Remove ${c.services[i].name}',
+                                  onPressed: () => c.removeService(i),
+                                  icon: const Icon(Icons.delete_outline, color: DN.faint),
+                                ),
+                              ]),
+                            ),
+                          ),
+                      ])),
+                  _AddService(c: c),
+                  if (wide) ...[
+                    const SizedBox(height: 24),
+                    _SaveButton(c: c),
+                  ],
+                ]),
+              ),
+            ),
+          ),
         ),
-        IconButton(
-          tooltip: 'Remove ${s.name}',
-          onPressed: onRemove,
-          icon: const Icon(Icons.delete_outline, color: GlassColors.faint, size: 20),
-        ),
+        if (!wide)
+          Container(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+            decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: DN.line))),
+            child: _SaveButton(c: c),
+          ),
       ]),
     );
   }
 }
 
-class _AddServiceButton extends StatelessWidget {
-  const _AddServiceButton({required this.c});
+class _SaveButton extends StatelessWidget {
+  const _SaveButton({required this.c});
+  final DarziShopController c;
+
+  @override
+  Widget build(BuildContext context) {
+    return Obx(() => DNButton(
+          label: c.record.value == null ? 'Submit for review' : 'Save changes',
+          icon: Icons.check,
+          expand: true,
+          loading: c.saving.value,
+          onPressed: c.save,
+        ));
+  }
+}
+
+class _LocationCard extends StatelessWidget {
+  const _LocationCard({required this.c});
+  final DarziShopController c;
+
+  Future<void> _editByHand() async {
+    final lat = TextEditingController(text: c.lat.text);
+    final lon = TextEditingController(text: c.lon.text);
+    final key = GlobalKey<FormState>();
+    await Get.dialog(AlertDialog(
+      backgroundColor: DN.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+      title: Text('Enter location', style: DNText.serif(size: 22)),
+      content: SizedBox(
+        width: 380,
+        child: Form(
+          key: key,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text('Copy the numbers from Google Maps: press and hold your shop, then copy.', style: DNText.small),
+            const SizedBox(height: 14),
+            DNField(label: 'Latitude', controller: lat, hint: '31.510240', validator: c.validateCoord,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true)),
+            const SizedBox(height: 12),
+            DNField(label: 'Longitude', controller: lon, hint: '74.344120', validator: c.validateCoord,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true)),
+          ]),
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: Get.back, child: Text('Cancel', style: DNText.sans(size: 14, weight: FontWeight.w600, color: DN.muted))),
+        DNButton(
+          label: 'Use these',
+          height: 44,
+          onPressed: () {
+            if (key.currentState?.validate() ?? false) {
+              c.lat.text = lat.text.trim();
+              c.lon.text = lon.text.trim();
+              Get.back();
+            }
+          },
+        ),
+      ],
+    ));
+    lat.dispose();
+    lon.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return DNCard(
+      padding: const EdgeInsets.all(12),
+      child: Obx(() {
+        c.tick.value;
+        final has = (double.tryParse(c.lat.text) ?? 0) > 0;
+        return Row(children: [
+          Container(
+            width: 84,
+            height: 72,
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(14)),
+            child: Stack(children: [
+              const Positioned.fill(child: NearbyMap(center: null, darzis: [], onTapDarzi: _noop, showRings: false)),
+              Center(child: Icon(Icons.place, color: has ? DN.em : DN.faint, size: 30)),
+            ]),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(has ? c.areaName : 'Shop location not set', style: DNText.sans(size: 14.5, weight: FontWeight.w700)),
+              Text(has ? '${c.lat.text}, ${c.lon.text}' : 'Needed so customers nearby find you', style: DNText.small),
+              const SizedBox(height: 6),
+              Wrap(spacing: 4, children: [
+                TextButton.icon(
+                  onPressed: c.locating.value ? null : c.useMyLocation,
+                  style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 6), minimumSize: const Size(0, 36)),
+                  icon: c.locating.value
+                      ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Icon(Icons.my_location, size: 17, color: DN.em),
+                  label: Text('Use my current location', style: DNText.sans(size: 13, weight: FontWeight.w700, color: DN.em)),
+                ),
+                TextButton(
+                  onPressed: _editByHand,
+                  style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 6), minimumSize: const Size(0, 36)),
+                  child: Text('Enter by hand', style: DNText.sans(size: 13, weight: FontWeight.w600, color: DN.muted)),
+                ),
+              ]),
+            ]),
+          ),
+        ]);
+      }),
+    );
+  }
+}
+
+void _noop(DarziInfo _) {}
+
+class _AddService extends StatelessWidget {
+  const _AddService({required this.c});
   final DarziShopController c;
 
   Future<void> _open() async {
@@ -338,59 +564,32 @@ class _AddServiceButton extends StatelessWidget {
       }
     }
 
-    await Get.dialog(
-      Dialog(
-        backgroundColor: const Color(0xFF0F172A),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: const BorderSide(color: GlassColors.strokeStrong),
-        ),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 440),
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Form(
-              key: key,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text('Add a service', style: GlassText.h2),
-                  const SizedBox(height: 18),
-                  GlassField(
-                    label: 'Service name',
-                    controller: name,
-                    hint: 'Shalwar Kameez',
-                    textInputAction: TextInputAction.next,
-                    validator: (v) => Fullname(v ?? '').isValid == null
-                        ? null
-                        : 'Use letters and spaces only',
-                  ),
-                  const SizedBox(height: 14),
-                  GlassField(
-                    label: 'Short description (optional)',
-                    controller: desc,
-                    hint: 'Gents, 2-day delivery',
-                    onSubmitted: (_) => submit(),
-                  ),
-                  const SizedBox(height: 22),
-                  Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-                    TextButton(
-                      onPressed: () => Get.back(),
-                      child: Text('Cancel',
-                          style: GlassText.style(
-                              size: 14, weight: FontWeight.w600, color: GlassColors.muted)),
-                    ),
-                    const SizedBox(width: 8),
-                    GradientButton(label: 'Add service', icon: Icons.add, height: 46, onPressed: submit),
-                  ]),
-                ],
-              ),
+    await Get.dialog(AlertDialog(
+      backgroundColor: DN.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+      title: Text('Add a service', style: DNText.serif(size: 22)),
+      content: SizedBox(
+        width: 400,
+        child: Form(
+          key: key,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            DNField(
+              label: 'Service name',
+              controller: name,
+              hint: 'Shalwar Kameez',
+              textInputAction: TextInputAction.next,
+              validator: (v) => Fullname(v ?? '').isValid == null ? null : 'Use letters and spaces only',
             ),
-          ),
+            const SizedBox(height: 12),
+            DNField(label: 'Short description (optional)', controller: desc, hint: 'Gents, 2-day delivery', onSubmitted: (_) => submit()),
+          ]),
         ),
       ),
-    );
+      actions: [
+        TextButton(onPressed: Get.back, child: Text('Cancel', style: DNText.sans(size: 14, weight: FontWeight.w600, color: DN.muted))),
+        DNButton(label: 'Add service', icon: Icons.add, height: 44, onPressed: submit),
+      ],
+    ));
     name.dispose();
     desc.dispose();
   }
@@ -400,155 +599,87 @@ class _AddServiceButton extends StatelessWidget {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(15),
         onTap: _open,
-        child: Container(
-          height: 50,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0x8060A5FA)),
+        child: CustomPaint(
+          painter: _DashedBorder(),
+          child: SizedBox(
+            height: 52,
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              const Icon(Icons.add, color: DN.em, size: 20),
+              const SizedBox(width: 8),
+              Text('Add a service', style: DNText.sans(size: 14.5, weight: FontWeight.w700, color: DN.em)),
+            ]),
           ),
-          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            const Icon(Icons.add, size: 20, color: GlassColors.blueText),
-            const SizedBox(width: 8),
-            Text('Add a service',
-                style: GlassText.style(size: 14, weight: FontWeight.w700, color: GlassColors.blueText)),
-          ]),
         ),
       ),
     );
   }
 }
 
-class _PreviewPanel extends StatelessWidget {
-  const _PreviewPanel({required this.c});
+class _DashedBorder extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = const Color(0xFFA7D8C2)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2;
+    final path = Path()..addRRect(RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(15)));
+    for (final m in path.computeMetrics()) {
+      for (double d = 0; d < m.length; d += 10) {
+        canvas.drawPath(m.extractPath(d, d + 6), paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+// ── Account tab ──────────────────────────────────────────────────────
+
+class _AccountTab extends StatelessWidget {
+  const _AccountTab({required this.c});
   final DarziShopController c;
 
   @override
   Widget build(BuildContext context) {
-    return GlassCard(
-      padding: const EdgeInsets.all(22),
-      child: Obx(() {
-        c.tick.value; // rebuild while typing
-        final shopName = c.name.text.trim().isEmpty ? 'Your shop name' : c.name.text.trim();
-        final addr = c.address.text.trim().isEmpty ? 'Your address' : c.address.text.trim();
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text('CUSTOMER PREVIEW', style: GlassText.overline),
-            const SizedBox(height: 14),
-            Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: const Color(0xB30F172A),
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: GlassColors.stroke),
-              ),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Row(children: [
-                  DarziAvatar(c.avatar.value, size: 64),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(shopName,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: GlassText.style(size: 17, weight: FontWeight.w800)),
-                      const SizedBox(height: 4),
-                      Row(children: [
-                        const Icon(Icons.place_outlined, size: 15, color: GlassColors.muted),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(addr,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: GlassText.style(size: 13, color: GlassColors.muted)),
-                        ),
-                      ]),
-                    ]),
-                  ),
-                ]),
-                if (c.services.isNotEmpty) ...[
-                  const SizedBox(height: 14),
-                  Wrap(spacing: 6, runSpacing: 6, children: [
-                    for (final s in c.services)
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                        decoration: BoxDecoration(
-                          color: GlassColors.soft(GlassColors.blue),
-                          borderRadius: BorderRadius.circular(99),
-                        ),
-                        child: Text(s.name,
-                            style: GlassText.style(
-                                size: 12, weight: FontWeight.w600, color: GlassColors.blueText)),
-                      ),
-                  ]),
-                ],
-                const SizedBox(height: 16),
-                Container(
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF16A34A),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    const Icon(Icons.chat_outlined, size: 18, color: Colors.white),
-                    const SizedBox(width: 8),
-                    Text('Chat on WhatsApp',
-                        style: GlassText.style(size: 14, weight: FontWeight.w700, color: Colors.white)),
+    return SafeArea(
+      bottom: false,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+        child: DNPage(
+          maxWidth: 640,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text('Account', style: DNText.serif(size: 28)),
+            const SizedBox(height: 16),
+            DNCard(
+              child: Row(children: [
+                Obx(() => DarziAvatar(c.avatar.value, size: 52)),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(c.email, style: DNText.sans(size: 15.5, weight: FontWeight.w700)),
+                    Text('Darzi account', style: DNText.small),
                   ]),
                 ),
               ]),
             ),
-            const SizedBox(height: 22),
-            Text('Profile picture', style: GlassText.label),
-            const SizedBox(height: 10),
-            Wrap(spacing: 10, runSpacing: 10, children: [
-              for (final a in AvatarConfig.items)
-                Semantics(
-                  button: true,
-                  selected: c.avatar.value == a,
-                  label: 'Choose picture',
-                  child: GestureDetector(
-                    onTap: () => c.avatar.value = a,
-                    child: MouseRegion(
-                      cursor: SystemMouseCursors.click,
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 150),
-                        padding: const EdgeInsets.all(2),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            width: 2,
-                            color: c.avatar.value == a ? GlassColors.blue : Colors.transparent,
-                          ),
-                        ),
-                        child: DarziAvatar(a, size: 48),
-                      ),
-                    ),
-                  ),
-                ),
-            ]),
-            const SizedBox(height: 22),
-            GradientButton(
-              label: c.record.value == null ? 'Submit for review' : 'Save shop profile',
-              icon: Icons.check,
-              expand: true,
-              height: 52,
-              loading: c.saving.value,
-              onPressed: c.save,
+            const SizedBox(height: 12),
+            DNCard(
+              onTap: c.preview,
+              child: Row(children: [
+                const IconBox(Icons.visibility_outlined, color: DN.ink, background: DN.sand, size: 44),
+                const SizedBox(width: 12),
+                Expanded(child: Text('See my shop as a customer', style: DNText.sans(size: 15, weight: FontWeight.w700))),
+                const Icon(Icons.chevron_right, color: DN.faint),
+              ]),
             ),
-            const SizedBox(height: 10),
-            Text(
-              c.record.value == null
-                  ? 'Your shop goes live after our team approves it.'
-                  : 'Changes show on your profile straight away.',
-              textAlign: TextAlign.center,
-              style: GlassText.style(size: 12.5, color: GlassColors.muted),
-            ),
-          ],
-        );
-      }),
+            const SizedBox(height: 16),
+            DNButton(label: 'Sign out', icon: Icons.logout, kind: DNButtonKind.danger, expand: true, onPressed: c.signOut),
+          ]),
+        ),
+      ),
     );
   }
 }

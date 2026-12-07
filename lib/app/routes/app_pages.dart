@@ -13,8 +13,10 @@ class AppPages extends AppRoutes {
         darziProfile,
         permission,
         adminHome,
+        login,
         adminLogin,
         darziJoin,
+        darziHome,
         darziShop,
       ];
   static final directUrl = DirectUrlMiddleware();
@@ -54,16 +56,30 @@ class AppPages extends AppRoutes {
       binding: AdminHomeBinding(),
       middlewares: [Middleware.login]);
 
+  final login = AppRouteModalSimple(
+    name: '/login',
+    page: () => const AuthScreen(),
+    binding: AuthBinding(),
+  );
+
+  // Old links still open the same sign-in page.
   final adminLogin = AppRouteModalSimple(
     name: '/admin/login',
-    page: () => const LoginScreen(),
-    binding: LoginBinding(),
+    page: () => const AuthScreen(),
+    binding: AuthBinding(),
   );
 
   final darziJoin = AppRouteModalSimple(
     name: '/darzi/join',
-    page: () => const DarziJoinScreen(),
-    binding: DarziJoinBinding(),
+    page: () => const AuthScreen(),
+    binding: AuthBinding(),
+  );
+
+  final darziHome = AppRouteModalSimple(
+    name: '/darzi/home',
+    page: () => const DarziShopScreen(),
+    binding: DarziShopBinding(),
+    middlewares: [Middleware.darzi],
   );
 
   final darziShop = AppRouteModalSimple(

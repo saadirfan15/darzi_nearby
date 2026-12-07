@@ -34,7 +34,8 @@ class DarziShopController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    for (final t in [name, address]) {
+    if (Get.currentRoute.startsWith('/darzi/shop')) tab.value = 1;
+    for (final t in [name, address, phone, lat]) {
       t.addListener(() => tick.value++);
     }
     load();
@@ -95,7 +96,7 @@ class DarziShopController extends GetxController {
       final ok = await Location.getPermission && await Location.getLocation;
       final p = Location.position;
       if (!ok || p == null) {
-        showGlassMessage('Could not get your location. Please allow location access.');
+        showDNMessage('Could not get your location. Please allow location access.');
         return;
       }
       lat.text = p.latitude.toStringAsFixed(6);
@@ -114,16 +115,16 @@ class DarziShopController extends GetxController {
   Future<void> save() async {
     if (saving.value) return;
     if (!(formKey.currentState?.validate() ?? false)) {
-      showGlassMessage('Please fix the highlighted fields.');
+      showDNMessage('Please fix the highlighted fields.');
       return;
     }
     if (services.isEmpty) {
-      showGlassMessage('Add at least one service, e.g. Shalwar Kameez.');
+      showDNMessage('Add at least one service, e.g. Shalwar Kameez.');
       return;
     }
     final cord = Cordinates.latLng(lat.text.trim(), lon.text.trim());
     if (!cord.isInLahore) {
-      showGlassMessage('The location must be inside Lahore. Tap "Use my location" at your shop.');
+      showDNMessage('The location must be inside Lahore. Tap "Use my location" at your shop.');
       return;
     }
     saving.value = true;
@@ -148,21 +149,59 @@ class DarziShopController extends GetxController {
       );
       final isNew = record.value == null;
       record.value = await server.darzi.saveMyShop(shop);
-      showGlassMessage(
+      tab.value = 0;
+      showDNMessage(
         isNew
             ? 'Shop sent for review. You will go live once it is approved.'
             : 'Shop profile saved.',
         isError: false,
       );
     } catch (e) {
-      showGlassMessage(e.toString());
+      showDNMessage(e.toString());
     } finally {
       saving.value = false;
     }
   }
 
-  Future<void> signOut() async {
-    await server.login.logout();
-    MyApp.routes.darziJoin.offAllNamed();
+  Future<void> signOut() => Session.signOut();
+
+  /// Bottom navigation: 0 home, 1 my shop (edit), 2 account.
+  final tab = 0.obs;
+
+  /// Checklist shown on the home tab: (done, text).
+  List<(bool, String)> get checklist {
+    tick.value; // update while typing
+    final hasPhone = PhoneNo(phone.text).isValid == null;
+    final hasPlace = (double.tryParse(lat.text) ?? 0) > 0 && address.text.trim().isNotEmpty;
+    return [
+      (name.text.trim().isNotEmpty, 'Shop name added'),
+      (hasPhone && hasPlace, 'WhatsApp and location added'),
+      (services.isNotEmpty, 'At least one service'),
+      (services.length >= 3, services.length >= 3 ? '3 or more services' : 'Add ${3 - services.length} more service${3 - services.length == 1 ? '' : 's'}'),
+    ];
+  }
+
+  double get strength {
+    final list = checklist;
+    return list.where((e) => e.$1).length / list.length;
+  }
+
+  String get areaName {
+    final c = Cordinates.latLng(lat.text.trim(), lon.text.trim());
+    if (c.lat == 0) return 'Not set';
+    try {
+      return SearchArea().nearestArea(c).pakistanArea.name;
+    } catch (_) {
+      return 'Lahore';
+    }
+  }
+
+  void preview() {
+    final r = record.value;
+    if (r == null) {
+      showDNMessage('Save your shop first to see the preview.');
+      return;
+    }
+    MyApp.routes.darziProfile.toNamed(r.info);
   }
 }

@@ -139,7 +139,7 @@ class AdminHomeController extends GetxController {
         );
       }
       final name = r.info.fullname.value;
-      showGlassMessage(
+      showDNMessage(
         switch (status) {
           DarziStatus.approved => '$name is now live for customers.',
           DarziStatus.rejected => '$name is hidden from customers.',
@@ -148,42 +148,17 @@ class AdminHomeController extends GetxController {
         isError: false,
       );
     } catch (e) {
-      showGlassMessage(e.toString());
+      showDNMessage(e.toString());
     } finally {
       busy.remove(uid);
     }
   }
 
   Future<void> delete(DarziRecord r) async {
-    final ok = await Get.dialog<bool>(
-      AlertDialog(
-        backgroundColor: const Color(0xFF0F172A),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: const BorderSide(color: GlassColors.strokeStrong),
-        ),
-        title: Text('Delete this shop?', style: GlassText.h2),
-        content: Text(
-          '${r.info.fullname.value} will be removed for good. The darzi can '
-          'create a new profile later.',
-          style: GlassText.body,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Get.back(result: false),
-            child: Text('Cancel',
-                style: GlassText.style(
-                    size: 14, weight: FontWeight.w600, color: GlassColors.muted)),
-          ),
-          SoftButton(
-            label: 'Delete',
-            icon: Icons.delete_outline,
-            tone: GlassColors.rose,
-            background: GlassColors.soft(GlassColors.rose),
-            onPressed: () => Get.back(result: true),
-          ),
-        ],
-      ),
+    final ok = await confirmDN(
+      title: 'Delete this shop?',
+      message: '${r.info.fullname.value} will be removed for good. The darzi can create a new profile later.',
+      confirm: 'Delete',
     );
     if (ok != true) return;
     final uid = r.info.uid;
@@ -191,17 +166,17 @@ class AdminHomeController extends GetxController {
     final res = await server.darzi.removeDarzi(uid);
     busy.remove(uid);
     if (res != null) {
-      showGlassMessage(res);
+      showDNMessage(res);
     } else {
       records.removeWhere((e) => e.info.uid == uid);
-      showGlassMessage('Shop deleted.', isError: false);
+      showDNMessage('Shop deleted.', isError: false);
     }
   }
 
   void view(DarziRecord r) => MyApp.routes.darziProfile.toNamed(r.info);
 
-  Future<void> signOut() async {
-    await server.login.logout();
-    MyApp.routes.adminLogin.offAllNamed();
-  }
+  Future<void> signOut() => Session.signOut();
+
+  /// Phone bottom navigation: 0 requests, 1 shops, 2 insights, 3 account.
+  final mobileTab = 0.obs;
 }

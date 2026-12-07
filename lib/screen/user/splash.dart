@@ -1,7 +1,7 @@
 import 'package:darzi_nearby/darzi_nearby.dart';
-import 'package:darzi_nearby/firebase_options.dart';
-import 'package:firebase_core/firebase_core.dart';
 
+/// First screen: loads app data, restores the sign-in, and opens the
+/// right home for the user.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -13,47 +13,41 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
+    _start();
   }
 
-  bool _isPressed = false;
-  toNextScreen() async {
-    if (!_isPressed) {
-      _isPressed = true;
-      await Firebase.initializeApp(
-        options: DefaultFirebaseOptions.currentPlatform,
-      );
-      await AppStorage().init();
-      await SearchArea().init();
-      final isPermissionGranted = await Location.isPermissionGranted;
-      // }
-      Future.delayed(const Duration(seconds: 1)).then((value) {
-        if (isPermissionGranted) {
-          MyApp.routes.home.offAllNamed();
-        } else {
-          MyApp.routes.permission.offAllNamed();
-        }
-        // }
-      });
+  Future<void> _start() async {
+    await AppStorage().init();
+    await SearchArea().init();
+    final user = await server.login.restoreSession();
+    await Future.delayed(const Duration(milliseconds: 600));
+    if (user != null) {
+      await Session.goHome();
+    } else {
+      await Session.openCustomerApp();
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    toNextScreen();
     return Scaffold(
-      backgroundColor: Colors.white,
-      body: Center(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Spacer(flex: 5),
-            Image.asset(
-              'assets/logo/logo.png',
-              height: 300,
+      body: DNHero(
+        radius: 0,
+        child: SizedBox.expand(
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            const LogoBadge(size: 104),
+            const SizedBox(height: 22),
+            Text('Darzi Nearby', style: DNText.serif(size: 34, color: Colors.white)),
+            const SizedBox(height: 6),
+            Text("Lahore's tailor finder",
+                style: DNText.sans(size: 15, weight: FontWeight.w600, color: const Color(0xFFFCD34D))),
+            const SizedBox(height: 40),
+            const SizedBox(
+              width: 26,
+              height: 26,
+              child: CircularProgressIndicator(strokeWidth: 2.6, color: Colors.white),
             ),
-            const Spacer(flex: 6),
-          ],
+          ]),
         ),
       ),
     );

@@ -1,8 +1,8 @@
 import 'package:darzi_nearby/darzi_nearby.dart';
 
-class LoginBinding extends Bindings {
+class AuthBinding extends Bindings {
   @override
   void dependencies() {
-    Get.put<LoginController>(LoginController());
+    Get.put<AuthController>(AuthController());
   }
 }

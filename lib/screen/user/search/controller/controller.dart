@@ -38,18 +38,10 @@ class MySearchController extends GetxController {
     // }
   }
 
-  void useCurrentLocation() async {
-    final isGet = await Location.isPermissionGranted;
-    if (!isGet) {
-      MyApp.routes.permission.toNamed();
-    } else {
-      final isLocation = await Location.getLocation;
-      if (isLocation) {
-        Get.find<HomeController>().updateSearch(data: null);
-        Get.back();
-      }
+  Future<void> useCurrentLocation() async {
+    if (Get.isRegistered<HomeController>()) {
+      await Get.find<HomeController>().showCurrentLocation();
     }
-
-    // MyApp.routes.permission.toNamed();
+    if (Get.currentRoute == MyApp.routes.search.name) Get.back();
   }
 }

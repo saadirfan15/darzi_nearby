@@ -36,6 +36,15 @@ service cloud.firestore {
       allow delete: if isOwner(uid) || isAdmin();
     }
 
+    // Account type (customer or darzi), written once at sign-up.
+    // Nobody can make themselves an admin from the app.
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow create: if isOwner(uid)
+        && request.resource.data.role in ['customer', 'darzi'];
+      allow update, delete: if false;
+    }
+
     // Admin list: a signed-in user may only check their own entry.
     // Admins are added by hand in the Firebase console, never from the app.
     match /admins/{uid} {

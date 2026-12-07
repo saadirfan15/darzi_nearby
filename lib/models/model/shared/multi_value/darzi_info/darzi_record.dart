@@ -1,6 +1,13 @@
 import 'package:cloud_firestore/cloud_firestore.dart' show Timestamp;
 import 'package:darzi_nearby/models/models.dart';
 
+/// Who a signed-in account belongs to. Decides which home they land on.
+class AppRole {
+  static const customer = 'customer';
+  static const darzi = 'darzi';
+  static const admin = 'admin';
+}
+
 /// Review state of a darzi shop. Only [approved] shops are shown to customers.
 class DarziStatus {
   static const pending = 'pending';

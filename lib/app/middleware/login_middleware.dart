@@ -8,7 +8,7 @@ class LoginMiddleware extends MyMiddleware {
   @override
   RouteSettings? redirect(String? route) {
     if (server.auth.currentUser == null) {
-      return MyApp.routes.adminLogin.routeSettings();
+      return MyApp.routes.login.routeSettings();
     }
     return null;
   }
