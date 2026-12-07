@@ -32,7 +32,12 @@ class _Phone extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Row(children: [Expanded(child: _Brand()), ThemeToggle(onDark: true)]),
+                    Row(children: [
+                      const Expanded(child: _Brand()),
+                      DNIconButton(icon: Icons.home_outlined, tooltip: 'Home', onDark: true, onPressed: c.browse),
+                      const SizedBox(width: 10),
+                      const ThemeToggle(onDark: true),
+                    ]),
                     const SizedBox(height: 30),
                     Obx(() => _Headline(signUp: c.isSignUp, size: 32)),
                     const SizedBox(height: 10),
@@ -125,7 +130,15 @@ class _Wide extends StatelessWidget {
               ]),
             ),
           ),
-          const Positioned(top: 24, right: 24, child: ThemeToggle()),
+          Positioned(
+            top: 24,
+            right: 24,
+            child: Row(children: [
+              DNIconButton(icon: Icons.home_outlined, tooltip: 'Home', onPressed: c.browse),
+              const SizedBox(width: 10),
+              const ThemeToggle(),
+            ]),
+          ),
         ]),
       ),
     ]);
