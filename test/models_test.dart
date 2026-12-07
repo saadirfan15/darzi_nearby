@@ -16,14 +16,14 @@ void main() {
   });
 
   group('Password', () {
-    test('accepts 8 letters and digits', () {
-      expect(Password('abcd1234').isValid, isNull);
+    test('accepts any password of 6 or more characters', () {
+      expect(Password('12345678').isValid, isNull);
+      expect(Password('abc123').isValid, isNull);
     });
 
-    test('explains what is missing', () {
+    test('rejects empty and short passwords', () {
       expect(Password('').isValid, 'Please enter password');
-      expect(Password('abc').isValid, contains('8 characters long'));
-      expect(Password('abcdefgh').isValid, contains('one digit'));
+      expect(Password('abc').isValid, contains('at least 6 characters'));
     });
   });
 
