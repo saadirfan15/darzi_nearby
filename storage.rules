@@ -1,0 +1,23 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isAdmin() {
+      return request.auth != null
+        && firestore.exists(/databases/(default)/documents/admins/$(request.auth.uid));
+    }
+
+    function isImageUnder5MB() {
+      return request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+
+    // Tailor photos used by the app: public to read, admins upload.
+    match /{folder}/{fileName} {
+      allow read: if folder in ['profile_pic', 'service_images', 'optional_images'];
+      allow write: if folder in ['profile_pic', 'service_images', 'optional_images']
+        && isAdmin() && isImageUnder5MB();
+    }
+  }
+}
