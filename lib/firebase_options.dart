@@ -60,10 +60,10 @@ class DefaultFirebaseOptions {
   );
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyA0TRqzK_tyc4Dm93tZO1a_FKQTRC7KUlU',
-    appId: '1:492052639033:android:417fe96348ea33f3b00ce8',
-    messagingSenderId: '492052639033',
-    projectId: 'darzi-nearby',
-    storageBucket: 'darzi-nearby.firebasestorage.app',
+    apiKey: 'AIzaSyBbFxvDSfT1S-3S7Bjf65Do0NzcrMcT5i0',
+    appId: '1:731573456709:android:3c385b7d17208d6725f82c',
+    messagingSenderId: '731573456709',
+    projectId: 'darzi-nearby-3de02',
+    storageBucket: 'darzi-nearby-3de02.firebasestorage.app',
   );
 }

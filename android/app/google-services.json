@@ -1,36 +1,26 @@
 {
   "project_info": {
-    "project_number": "492052639033",
-    "project_id": "darzi-nearby",
-    "storage_bucket": "darzi-nearby.firebasestorage.app"
+    "project_number": "731573456709",
+    "project_id": "darzi-nearby-3de02",
+    "storage_bucket": "darzi-nearby-3de02.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:492052639033:android:417fe96348ea33f3b00ce8",
+        "mobilesdk_app_id": "1:731573456709:android:3c385b7d17208d6725f82c",
         "android_client_info": {
           "package_name": "com.example.darzi_nearby"
         }
       },
-      "oauth_client": [
-        {
-          "client_id": "492052639033-0tn4r7t8hv9st3uimc8qtav4hfcgqmad.apps.googleusercontent.com",
-          "client_type": 3
-        }
-      ],
+      "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyA0TRqzK_tyc4Dm93tZO1a_FKQTRC7KUlU"
+          "current_key": "AIzaSyBbFxvDSfT1S-3S7Bjf65Do0NzcrMcT5i0"
         }
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": [
-            {
-              "client_id": "492052639033-0tn4r7t8hv9st3uimc8qtav4hfcgqmad.apps.googleusercontent.com",
-              "client_type": 3
-            }
-          ]
+          "other_platform_oauth_client": []
         }
       }
     }

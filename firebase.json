@@ -3,16 +3,17 @@
     "platforms": {
       "android": {
         "default": {
-          "projectId": "darzi-nearby",
-          "appId": "1:492052639033:android:417fe96348ea33f3b00ce8",
+          "projectId": "darzi-nearby-3de02",
+          "appId": "1:731573456709:android:3c385b7d17208d6725f82c",
           "fileOutput": "android/app/google-services.json"
         }
       },
       "dart": {
         "lib/firebase_options.dart": {
-          "projectId": "darzi-nearby",
+          "projectId": "darzi-nearby-3de02",
           "configurations": {
-            "android": "1:492052639033:android:417fe96348ea33f3b00ce8"
+            "android": "1:731573456709:android:3c385b7d17208d6725f82c",
+            "web": "1:731573456709:web:aae2d9a08b78aa7f25f82c"
           }
         }
       }
