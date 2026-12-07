@@ -439,7 +439,8 @@ class _AreaSearchViewState extends State<AreaSearchView> {
   @override
   void initState() {
     super.initState();
-    s.search('');
+    // Filling the list while widgets are still building trips Obx.
+    WidgetsBinding.instance.addPostFrameCallback((_) => s.search(''));
   }
 
   @override
