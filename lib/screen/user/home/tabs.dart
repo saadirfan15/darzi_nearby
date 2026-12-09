@@ -300,45 +300,56 @@ class _MapCard extends StatelessWidget {
         final center = c.mapCenter;
         final max = HomeController.filters[c.selectedFilter.value].maxMeters;
         final count = items.where((d) => d.isValidDistance).length;
+        final full = height == double.infinity;
+        final noCenter = center == null || c.byName.value;
+        final chip = DN.pick(const Color(0xF2FFFFFF), const Color(0xF2131D19));
         return Stack(children: [
           Positioned.fill(
-            child: NearbyMap(center: center, darzis: items, onTapDarzi: c.openProfile, pinSize: height > 300 ? 46 : 38),
+            child: NearbyMap(
+              center: c.byName.value ? null : center,
+              darzis: items,
+              onTapDarzi: c.openProfile,
+              pinSize: full ? 46 : 38,
+              interactive: full,
+              showControls: full,
+            ),
           ),
-          if (center == null || c.byName.value)
+          if (!full)
+            // Preview only: a tap opens the full map tab.
             Positioned.fill(
-              child: Container(
-                color: DN.pick(const Color(0xB3FBF8F2), const Color(0xB30B1310)),
-                alignment: Alignment.center,
-                padding: const EdgeInsets.all(20),
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Text('Turn on location to see darzi on the map',
-                      textAlign: TextAlign.center, style: DNText.sans(size: 14.5, weight: FontWeight.w600)),
-                  const SizedBox(height: 10),
-                  DNButton(label: 'Use my location', icon: Icons.my_location, height: 44, onPressed: c.showCurrentLocation),
-                ]),
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(onTap: () => c.tab.value = 2),
               ),
-            )
-          else ...[
-            Positioned(
-              left: 12,
-              bottom: 12,
+            ),
+          Positioned(
+            left: 12,
+            bottom: 12,
+            child: IgnorePointer(
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                decoration: BoxDecoration(color: DN.pick(const Color(0xF2FFFFFF), const Color(0xF2131D19)), borderRadius: BorderRadius.circular(12)),
+                decoration: BoxDecoration(color: chip, borderRadius: BorderRadius.circular(12), boxShadow: DN.shadow),
                 child: Row(children: [
                   Container(width: 8, height: 8, decoration: BoxDecoration(color: DN.em, shape: BoxShape.circle)),
                   const SizedBox(width: 6),
-                  Text('$count darzi within ${max == null ? '2.5' : (max / 1000).toStringAsFixed(0)} km',
+                  Text(
+                      noCenter
+                          ? '${items.length} darzi in Lahore'
+                          : '$count darzi within ${max == null ? '2.5' : (max / 1000).toStringAsFixed(0)} km',
                       style: DNText.sans(size: 13, weight: FontWeight.w700)),
                 ]),
               ),
             ),
-            Positioned(
-              right: 12,
-              bottom: 12,
-              child: DNButton(label: 'Open map', icon: Icons.map_outlined, height: 38, onPressed: () => c.tab.value = 2),
-            ),
-          ],
+          ),
+          Positioned(
+            right: 12,
+            bottom: 12,
+            child: noCenter
+                ? DNButton(label: 'Use my location', icon: Icons.my_location, height: 40, onPressed: c.showCurrentLocation)
+                : full
+                    ? const SizedBox()
+                    : DNButton(label: 'Open map', icon: Icons.map_outlined, height: 38, onPressed: () => c.tab.value = 2),
+          ),
         ]);
       }),
     );

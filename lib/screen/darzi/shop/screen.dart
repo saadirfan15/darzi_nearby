@@ -516,7 +516,16 @@ class _LocationCard extends StatelessWidget {
             clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(borderRadius: BorderRadius.circular(14)),
             child: Stack(children: [
-              const Positioned.fill(child: NearbyMap(center: null, darzis: [], onTapDarzi: _noop, showRings: false)),
+              Positioned.fill(
+                child: NearbyMap(
+                  center: has ? Cordinates.latLng(double.parse(c.lat.text), double.tryParse(c.lon.text) ?? 0) : null,
+                  darzis: const [],
+                  onTapDarzi: _noop,
+                  showRings: false,
+                  interactive: false,
+                  radiusMeters: 350,
+                ),
+              ),
               Center(child: Icon(Icons.place, color: has ? DN.em : DN.faint, size: 30)),
             ]),
           ),
