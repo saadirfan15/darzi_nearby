@@ -310,6 +310,8 @@ class _MapCard extends StatelessWidget {
               darzis: items,
               onTapDarzi: c.openProfile,
               pinSize: full ? 46 : 38,
+              // The small card is short, so zoom in on the 1 km ring.
+              radiusMeters: full ? 2300 : 1300,
               interactive: full,
               showControls: full,
             ),

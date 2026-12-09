@@ -136,11 +136,20 @@ class _NearbyMapState extends State<NearbyMap> {
                 ),
               ]),
             MarkerLayer(markers: pins),
-            SimpleAttributionWidget(
+            // OpenStreetMap asks for this credit on every map.
+            Align(
               alignment: Alignment.topLeft,
-              backgroundColor: DN.surface.withValues(alpha: 0.85),
-              source: Text('© OpenStreetMap', style: DNText.sans(size: 10.5, weight: FontWeight.w600, color: DN.muted)),
-              onTap: () => launchUrl(Uri.parse('https://www.openstreetmap.org/copyright')),
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: GestureDetector(
+                  onTap: () => launchUrl(Uri.parse('https://www.openstreetmap.org/copyright')),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                    decoration: BoxDecoration(color: DN.surface.withValues(alpha: 0.85), borderRadius: BorderRadius.circular(7)),
+                    child: Text('© OpenStreetMap', style: DNText.sans(size: 10.5, weight: FontWeight.w600, color: DN.muted)),
+                  ),
+                ),
+              ),
             ),
           ],
         ),
