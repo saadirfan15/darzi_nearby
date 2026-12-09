@@ -566,78 +566,139 @@ class AccountTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final user = server.login.logedInUser;
-    return SafeArea(
-      bottom: false,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-        child: DNPage(
-          maxWidth: 640,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Row(children: [
-              Expanded(child: Text('Account', style: DNText.serif(size: 28))),
-              if (!DN.wide(context)) const ThemeToggle(),
+    final c = Get.find<HomeController>();
+    final wide = DN.wide(context);
+    return Obx(() {
+      profileTick.value;
+      final user = server.login.logedInUser;
+      final display = user?.displayName ?? '';
+      final name = display.isNotEmpty ? display : (user?.email?.split('@').first ?? 'Guest');
+      final near = c.darizs.where((d) => d.isValidDistance).toList();
+      final closest = near.isEmpty ? '—' : formatDistance(near.map((d) => d.distance).reduce(min));
+      final area = c.byName.value ? null : c.location.value?.pakistanArea.name;
+      final located = Location.position != null;
+
+      final header = ProfileHeader(
+        title: user == null ? 'Welcome' : 'My profile',
+        avatar: user == null
+            ? Container(color: DN.emSoft, child: Icon(Icons.person_outline, size: 44, color: DN.em))
+            : userAvatar(user.photoURL, name, colors: const [Color(0xFFDBEAFE), Color(0xFFBFDBFE)], fg: const Color(0xFF1D4ED8)),
+        onAvatarTap: user == null ? null : changeAccountPicture,
+        name: user == null ? 'Guest' : name,
+        subtitle: user?.email ?? 'Browsing without an account',
+        actions: [
+          if (user != null) DNIconButton(icon: Icons.edit_outlined, tooltip: 'Edit name', onDark: true, onPressed: editAccountName),
+          if (!wide) const ThemeToggle(onDark: true),
+        ],
+        pills: [
+          ProfilePill(user == null ? 'Guest' : 'Customer',
+              icon: Icons.search, fg: DN.pick(const Color(0xFF1D4ED8), const Color(0xFF93C5FD)), bg: DN.blueSoft),
+          if (area != null) ProfilePill(area, icon: Icons.place_outlined, fg: DN.emText, bg: DN.emSoft),
+        ],
+        stats: [
+          ProfileStat('${near.length}', 'Darzi nearby'),
+          ProfileStat(closest, 'Closest'),
+          ProfileStat(user == null ? '—' : monthYear(user.metadata.creationTime), 'Joined'),
+        ],
+      );
+
+      void location() {
+        if (located) {
+          showDNMessage('Location is on. You can turn it off in your phone or browser settings.', isError: false);
+        } else {
+          c.showCurrentLocation();
+        }
+      }
+
+      return ProfilePage(header: header, children: [
+        if (user == null) ...[
+          const SizedBox(height: 16),
+          DNCard(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text('Sign in to Darzi Nearby', style: DNText.title),
+              const SizedBox(height: 4),
+              Text('You can browse without an account. Sign in to save your name and picture.', style: DNText.body),
+              const SizedBox(height: 14),
+              DNButton(label: 'Sign in or create account', expand: true, onPressed: () => MyApp.routes.login.toNamed()),
             ]),
-            const SizedBox(height: 16),
-            if (user == null) ...[
-              DNCard(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  IconBox(Icons.person_outline, color: DN.em, background: DN.emSoft, size: 52),
-                  const SizedBox(height: 14),
-                  Text('Sign in to Darzi Nearby', style: DNText.title),
-                  const SizedBox(height: 4),
-                  Text('You can browse without an account. Sign in if you have one.', style: DNText.body),
-                  const SizedBox(height: 16),
-                  DNButton(label: 'Sign in or create account', expand: true, onPressed: () => MyApp.routes.login.toNamed()),
-                ]),
-              ),
-            ] else ...[
-              DNCard(
-                child: Row(children: [
-                  Container(
-                    width: 52,
-                    height: 52,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(color: DN.safSoft, borderRadius: BorderRadius.circular(16)),
-                    child: Text((user.email ?? 'U')[0].toUpperCase(),
-                        style: DNText.sans(size: 20, weight: FontWeight.w800, color: DN.safText)),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(user.email ?? '', style: DNText.sans(size: 15.5, weight: FontWeight.w700)),
-                      Text('Signed in', style: DNText.small),
-                    ]),
-                  ),
-                ]),
-              ),
-              const SizedBox(height: 12),
-              DNButton(label: 'Sign out', icon: Icons.logout, kind: DNButtonKind.danger, expand: true, onPressed: Session.signOut),
-            ],
-            const SizedBox(height: 22),
-            DNCard(
-              color: DN.safSoft,
-              onTap: () => user == null ? MyApp.routes.darziJoin.toNamed() : Session.goHome(),
-              child: Row(children: [
-                IconBox(Icons.content_cut, color: DN.saf, background: DN.surface, size: 46),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('Are you a darzi?', style: DNText.sans(size: 15.5, weight: FontWeight.w700, color: DN.pick(const Color(0xFF78350F), const Color(0xFFFCD34D)))),
-                    Text('List your shop and get customers nearby.',
-                        style: DNText.sans(size: 13, color: DN.safText)),
-                  ]),
-                ),
-                Icon(Icons.chevron_right, color: DN.safText),
+          ),
+        ] else
+          ProfileGroup('Account', children: [
+            ProfileItem(
+              icon: Icons.person_outline,
+              color: DN.blue,
+              bg: DN.blueSoft,
+              title: 'Personal details',
+              subtitle: display.isEmpty ? 'Add your name' : display,
+              onTap: editAccountName,
+            ),
+            ProfileItem(
+              icon: Icons.place_outlined,
+              color: DN.em,
+              bg: DN.emSoft,
+              title: 'My area',
+              subtitle: c.locationLabel,
+              onTap: () => c.tab.value = 1,
+            ),
+            const PasswordItem(),
+          ]),
+        ProfileGroup('Preferences', children: [
+          const DarkModeItem(),
+          ProfileItem(
+            icon: Icons.my_location,
+            color: DN.em,
+            bg: DN.emSoft,
+            title: 'Location access',
+            subtitle: located ? 'On, finding darzi near you' : 'Off, tap to find darzi near you',
+            onTap: location,
+            trailing: Switch(value: located, onChanged: (_) => location(), activeTrackColor: DN.em),
+          ),
+          if (user == null)
+            ProfileItem(
+              icon: Icons.place_outlined,
+              color: DN.blue,
+              bg: DN.blueSoft,
+              title: 'My area',
+              subtitle: c.locationLabel,
+              onTap: () => c.tab.value = 1,
+            ),
+          ProfileItem(
+            icon: Icons.info_outline,
+            color: DN.saf,
+            bg: DN.safSoft,
+            title: 'About Darzi Nearby',
+            subtitle: 'Find tailors near you in Lahore',
+            onTap: () => showAboutDialog(
+              context: context,
+              applicationName: 'Darzi Nearby',
+              applicationVersion: '1.0',
+              applicationIcon: const LogoBadge(size: 48),
+              children: [Text('Find a trusted darzi near you in Lahore and message them on WhatsApp.', style: DNText.body)],
+            ),
+          ),
+        ]),
+        const SizedBox(height: 16),
+        DNCard(
+          color: DN.safSoft,
+          onTap: () => user == null ? MyApp.routes.darziJoin.toNamed() : Session.goHome(),
+          child: Row(children: [
+            IconBox(Icons.content_cut, color: DN.saf, background: DN.surface, size: 46),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Are you a darzi?',
+                    style: DNText.sans(
+                        size: 15.5, weight: FontWeight.w700, color: DN.pick(const Color(0xFF78350F), const Color(0xFFFCD34D)))),
+                Text('List your shop and get customers nearby.', style: DNText.sans(size: 13, color: DN.safText)),
               ]),
             ),
-            const SizedBox(height: 22),
-            Center(
-              child: Text('Darzi Nearby · Lahore', style: DNText.sans(size: 12.5, color: DN.faint)),
-            ),
+            Icon(Icons.arrow_forward, color: DN.saf),
           ]),
         ),
-      ),
-    );
+        if (user != null) const SignOutButton(onPressed: Session.signOut),
+        const SizedBox(height: 14),
+        Center(child: Text('Darzi Nearby · version 1.0', style: DNText.sans(size: 12, color: DN.faint))),
+      ]);
+    });
   }
 }

@@ -5,3 +5,4 @@ export 'tile/_headers.dart';
 export 'darzi_profile_pic.dart';
 export 'dn_ui.dart';
 export 'theme_reveal.dart';
+export 'profile_ui.dart';

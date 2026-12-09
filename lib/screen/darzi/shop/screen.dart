@@ -655,45 +655,109 @@ class _AccountTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      bottom: false,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-        child: DNPage(
-          maxWidth: 640,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Row(children: [
-              Expanded(child: Text('Account', style: DNText.serif(size: 28))),
-              if (!DN.wide(context)) const ThemeToggle(),
-            ]),
-            const SizedBox(height: 16),
-            DNCard(
-              child: Row(children: [
-                Obx(() => DarziAvatar(c.avatar.value, size: 52)),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(c.email, style: DNText.sans(size: 15.5, weight: FontWeight.w700)),
-                    Text('Darzi account', style: DNText.small),
-                  ]),
-                ),
+    final wide = DN.wide(context);
+    return Obx(() {
+      profileTick.value;
+      c.tick.value;
+      final r = c.record.value;
+      final user = server.login.logedInUser;
+      final shopName = c.name.text.trim().isNotEmpty ? c.name.text.trim() : (r?.info.fullname.value ?? 'Your shop');
+      final phone = c.phone.text.trim();
+      final hasPlace = (double.tryParse(c.lat.text) ?? 0) > 0;
+      final names = c.services.map((s) => s.name).where((n) => n.isNotEmpty).toList();
+      final (statusText, statusIcon, statusFg, statusBg) = r == null
+          ? ('Not sent yet', Icons.edit_note, DN.muted, DN.sand)
+          : r.isApproved
+              ? ('Live', Icons.check_circle_outline, DN.emText, DN.emSoft)
+              : r.isRejected
+                  ? ('Hidden', Icons.block, DN.rose, DN.roseSoft)
+                  : ('Pending review', Icons.schedule, DN.safText, DN.safSoft);
+      void edit() => c.tab.value = 1;
+
+      final header = ProfileHeader(
+        title: 'Shop profile',
+        avatar: DarziAvatar(c.avatar.value, size: 96),
+        onAvatarTap: edit,
+        name: shopName,
+        subtitle: [c.email, phone].where((t) => t.isNotEmpty).join(' · '),
+        actions: [
+          DNIconButton(icon: Icons.edit_outlined, tooltip: 'Edit shop', onDark: true, onPressed: edit),
+          if (!wide) const ThemeToggle(onDark: true),
+        ],
+        pills: [
+          ProfilePill(statusText, icon: statusIcon, fg: statusFg, bg: statusBg),
+          ProfilePill('Darzi', icon: Icons.content_cut, fg: DN.safText, bg: DN.safSoft),
+          if (hasPlace)
+            ProfilePill(c.areaName,
+                icon: Icons.place_outlined, fg: DN.pick(const Color(0xFF1D4ED8), const Color(0xFF93C5FD)), bg: DN.blueSoft),
+        ],
+        stats: [
+          ProfileStat('${c.services.length}', 'Services'),
+          ProfileStat('${(c.strength * 100).round()}%', 'Profile'),
+          ProfileStat(monthYear(r?.createdAt ?? user?.metadata.creationTime), 'Joined'),
+        ],
+      );
+
+      return ProfilePage(header: header, children: [
+        const SizedBox(height: 16),
+        DNCard(
+          padding: const EdgeInsets.all(14),
+          child: Row(children: [
+            IconBox(r == null ? Icons.storefront_outlined : Icons.visibility_outlined,
+                color: Colors.white, background: DN.emDeep, size: 44),
+            const SizedBox(width: 13),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(r == null ? 'Set up your shop' : 'Your public page', style: DNText.sans(size: 15, weight: FontWeight.w700)),
+                Text(r == null ? 'Add details so customers can find you' : 'See exactly what customers see',
+                    style: DNText.sans(size: 12.5, color: DN.muted)),
               ]),
             ),
-            const SizedBox(height: 12),
-            DNCard(
-              onTap: c.preview,
-              child: Row(children: [
-                IconBox(Icons.visibility_outlined, color: DN.ink, background: DN.sand, size: 44),
-                const SizedBox(width: 12),
-                Expanded(child: Text('See my shop as a customer', style: DNText.sans(size: 15, weight: FontWeight.w700))),
-                Icon(Icons.chevron_right, color: DN.faint),
-              ]),
-            ),
-            const SizedBox(height: 16),
-            DNButton(label: 'Sign out', icon: Icons.logout, kind: DNButtonKind.danger, expand: true, onPressed: c.signOut),
+            const SizedBox(width: 8),
+            DNButton(label: r == null ? 'Start' : 'View', height: 40, onPressed: r == null ? edit : c.preview),
           ]),
         ),
-      ),
-    );
+        ProfileGroup('Shop', children: [
+          ProfileItem(
+            icon: Icons.storefront_outlined,
+            color: DN.em,
+            bg: DN.emSoft,
+            title: 'Shop details',
+            subtitle: c.address.text.trim().isEmpty ? 'Name, phone, address' : c.address.text.trim(),
+            onTap: edit,
+          ),
+          ProfileItem(
+            icon: Icons.content_cut,
+            color: DN.saf,
+            bg: DN.safSoft,
+            title: 'Services',
+            subtitle: names.isEmpty
+                ? 'No services yet'
+                : names.length <= 3
+                    ? names.join(', ')
+                    : '${names.take(3).join(', ')} +${names.length - 3}',
+            onTap: edit,
+          ),
+          ProfileItem(
+            icon: Icons.place_outlined,
+            color: DN.blue,
+            bg: DN.blueSoft,
+            title: 'Shop location',
+            subtitle: hasPlace ? '${c.lat.text.trim()}, ${c.lon.text.trim()} · ${c.areaName}' : 'Not set yet',
+            onTap: edit,
+          ),
+          ProfileItem(
+            icon: Icons.chat_bubble_outline,
+            color: DN.wa,
+            bg: DN.pick(const Color(0xFFE7F8EE), const Color(0xFF0F2E1C)),
+            title: 'WhatsApp',
+            subtitle: phone.isEmpty ? 'Not added yet' : phone,
+            onTap: edit,
+          ),
+        ]),
+        ProfileGroup('Settings', children: const [DarkModeItem(), PasswordItem()]),
+        SignOutButton(onPressed: c.signOut),
+      ]);
+    });
   }
 }

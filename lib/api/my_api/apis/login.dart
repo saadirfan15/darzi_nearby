@@ -164,6 +164,47 @@ class LoginApi extends MyApi {
     }
   }
 
+  /// How the user signs in: 'password', 'google.com' or 'facebook.com'.
+  List<String> get providers => logedInUser?.providerData.map((p) => p.providerId).toList() ?? const [];
+
+  /// Changes the name shown on the profile. Returns an error or null.
+  Future<String?> updateName(String name) async {
+    try {
+      await logedInUser?.updateDisplayName(name.trim());
+      await logedInUser?.reload();
+      return null;
+    } catch (e) {
+      return handleError(e, 'Name not saved');
+    }
+  }
+
+  /// Saves a built-in picture as the profile photo. Returns an error or null.
+  Future<String?> updatePhoto(String assetPath) async {
+    try {
+      await logedInUser?.updatePhotoURL(assetPath);
+      await logedInUser?.reload();
+      return null;
+    } catch (e) {
+      return handleError(e, 'Picture not saved');
+    }
+  }
+
+  /// Emails a link for setting a new password. Returns an error or null.
+  Future<String?> sendPasswordReset() async {
+    final email = logedInUser?.email;
+    if (email == null || email.isEmpty) return 'This account has no email address.';
+    try {
+      await api.auth.sendPasswordResetEmail(email: email);
+      return null;
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'too-many-requests') return 'Too many tries. Please wait a minute and try again.';
+      if (e.code == 'network-request-failed') return 'No internet connection.';
+      return 'Email not sent. Please try again.';
+    } catch (e) {
+      return handleError(e, 'Email not sent');
+    }
+  }
+
   Future<void> logout() async {
     await api.auth.signOut();
   }

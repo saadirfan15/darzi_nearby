@@ -1,4 +1,5 @@
 import 'package:darzi_nearby/darzi_nearby.dart';
+import 'package:intl/intl.dart';
 
 class AdminHomeScreen extends StatelessWidget {
   const AdminHomeScreen({super.key});
@@ -226,6 +227,8 @@ class _Phone extends StatelessWidget {
       return Scaffold(
         body: SafeArea(
           bottom: false,
+          // The account tab draws its own header under the status bar.
+          top: !(ready && c.mobileTab.value == 3),
           child: !ready
               ? _Loading(c: c)
               : IndexedStack(index: c.mobileTab.value, children: [
@@ -504,46 +507,145 @@ class _PhoneAccount extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
-      children: [
-        _PhoneHeader(c: c, title: 'Account'),
-        const SizedBox(height: 18),
+    return Obx(() {
+      profileTick.value;
+      final user = server.login.logedInUser;
+      final display = user?.displayName ?? '';
+      final name = display.isNotEmpty ? display : c.adminName;
+      final pending = c.count(DarziStatus.pending);
+
+      // New shops per day for the last 7 days, from real sign-up dates.
+      final now = DateTime.now();
+      final days = [for (var i = 6; i >= 0; i--) DateTime(now.year, now.month, now.day).subtract(Duration(days: i))];
+      final perDay = [
+        for (final d in days)
+          c.records.where((r) {
+            final t = r.createdAt;
+            return t != null && t.year == d.year && t.month == d.month && t.day == d.day;
+          }).length,
+      ];
+      final week = perDay.fold<int>(0, (a, b) => a + b);
+      final top = perDay.fold<int>(0, max);
+
+      final header = ProfileHeader(
+        title: 'Admin profile',
+        avatar: userAvatar(user?.photoURL, name, colors: const [Color(0xFFF59E0B), Color(0xFFFBBF24)], fg: const Color(0xFF3B2100)),
+        onAvatarTap: changeAccountPicture,
+        name: name,
+        subtitle: c.adminEmail,
+        actions: [
+          DNIconButton(icon: Icons.refresh, tooltip: 'Refresh', onDark: true, onPressed: c.load),
+          const ThemeToggle(onDark: true),
+        ],
+        pills: [
+          ProfilePill('Administrator',
+              icon: Icons.verified_user_outlined,
+              fg: const Color(0xFFFCD34D),
+              bg: DN.pick(const Color(0xFF0F2A22), const Color(0xFF26332E))),
+          ProfilePill('Full access', icon: Icons.check_circle_outline, fg: DN.emText, bg: DN.emSoft),
+        ],
+        stats: [
+          ProfileStat('$pending', 'Pending', color: DN.saf),
+          ProfileStat('${c.count(DarziStatus.approved)}', 'Live', color: DN.em),
+          ProfileStat('${c.count(DarziStatus.rejected)}', 'Hidden', color: DN.rose),
+        ],
+      );
+
+      return ProfilePage(header: header, children: [
+        const SizedBox(height: 16),
         DNCard(
-          child: Row(children: [
-            Container(
-              width: 52,
-              height: 52,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(colors: [DN.safBright, Color(0xFFFBBF24)]),
-                borderRadius: BorderRadius.circular(16),
+          padding: const EdgeInsets.all(15),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('New shops this week', style: DNText.sans(size: 15, weight: FontWeight.w700)),
+                  Text('$week new · $pending waiting for review', style: DNText.sans(size: 12.5, color: DN.muted)),
+                ]),
               ),
-              child: Text(c.adminName[0], style: DNText.sans(size: 20, weight: FontWeight.w800, color: const Color(0xFF3B2100))),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(c.adminName, style: DNText.sans(size: 16, weight: FontWeight.w700)),
-                Text(c.adminEmail, style: DNText.small),
+              DNTag('Last 7 days'),
+            ]),
+            const SizedBox(height: 14),
+            SizedBox(
+              height: 64,
+              child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                for (var i = 0; i < 7; i++) ...[
+                  if (i > 0) const SizedBox(width: 7),
+                  Expanded(
+                    child: Tooltip(
+                      message: '${perDay[i]} new on ${DateFormat('EEE d MMM').format(days[i])}',
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 400),
+                        curve: Curves.easeOutCubic,
+                        height: top == 0 ? 6 : 6 + 58 * perDay[i] / top,
+                        decoration: BoxDecoration(
+                          color: i == 6 ? DN.em : DN.emSoft,
+                          borderRadius: const BorderRadius.vertical(top: Radius.circular(6), bottom: Radius.circular(3)),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ]),
             ),
+            const SizedBox(height: 6),
+            Row(children: [
+              for (var i = 0; i < 7; i++) ...[
+                if (i > 0) const SizedBox(width: 7),
+                Expanded(
+                  child: Text(i == 6 ? 'Today' : DateFormat('EEE').format(days[i]),
+                      textAlign: TextAlign.center,
+                      style: DNText.sans(size: 11, weight: FontWeight.w600, color: i == 6 ? DN.em : DN.faint)),
+                ),
+              ],
+            ]),
           ]),
         ),
-        const SizedBox(height: 12),
-        DNCard(
-          onTap: () => MyApp.routes.home.toNamed(),
-          child: Row(children: [
-            IconBox(Icons.open_in_new, color: DN.blue, background: DN.blueSoft, size: 44),
-            const SizedBox(width: 12),
-            Expanded(child: Text('Open customer app', style: DNText.sans(size: 15, weight: FontWeight.w700))),
-            Icon(Icons.chevron_right, color: DN.faint),
-          ]),
-        ),
-        const SizedBox(height: 16),
-        DNButton(label: 'Sign out', icon: Icons.logout, kind: DNButtonKind.danger, expand: true, onPressed: c.signOut),
-      ],
-    );
+        ProfileGroup('Admin tools', children: [
+          ProfileItem(
+            icon: Icons.inbox_outlined,
+            color: DN.saf,
+            bg: DN.safSoft,
+            title: 'Shop requests',
+            subtitle: pending == 0 ? 'Nothing waiting' : '$pending shop${pending == 1 ? '' : 's'} waiting for review',
+            trailing: pending == 0 ? null : DNTag('$pending', saffron: true),
+            onTap: () {
+              c.tab.value = DarziStatus.pending;
+              c.mobileTab.value = 0;
+            },
+          ),
+          ProfileItem(
+            icon: Icons.bar_chart,
+            color: DN.em,
+            bg: DN.emSoft,
+            title: 'Insights',
+            subtitle: 'Shops per area, top services',
+            onTap: () => c.mobileTab.value = 2,
+          ),
+          ProfileItem(
+            icon: Icons.open_in_new,
+            color: DN.blue,
+            bg: DN.blueSoft,
+            title: 'Open customer app',
+            subtitle: 'Browse like a customer',
+            onTap: () => MyApp.routes.home.toNamed(),
+          ),
+        ]),
+        ProfileGroup('Security & settings', children: [
+          ProfileItem(
+            icon: Icons.badge_outlined,
+            color: DN.ink,
+            bg: DN.sand,
+            title: 'Your name',
+            subtitle: display.isEmpty ? 'Add the name shown on your profile' : display,
+            onTap: editAccountName,
+          ),
+          const PasswordItem(),
+          const DarkModeItem(),
+        ]),
+        SignOutButton(onPressed: c.signOut),
+      ]);
+    });
   }
 }
 
