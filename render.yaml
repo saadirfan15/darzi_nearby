@@ -1,0 +1,21 @@
+# Render Blueprint: serves the prebuilt Flutter web app as a static site.
+# This branch only holds build output. The source code is on the main branch.
+services:
+  - type: web
+    name: darzi-nearby
+    runtime: static
+    buildCommand: echo "Prebuilt Flutter web app, nothing to build"
+    staticPublishPath: .
+    pullRequestPreviewsEnabled: false
+    headers:
+      - path: /*.apk
+        name: Content-Type
+        value: application/vnd.android.package-archive
+      - path: /*.apk
+        name: Content-Disposition
+        value: attachment; filename="darzi-nearby.apk"
+    routes:
+      # Every app page (/login, /home, /admin/home ...) opens the Flutter app.
+      - type: rewrite
+        source: /*
+        destination: /index.html
